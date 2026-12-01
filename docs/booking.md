@@ -143,11 +143,23 @@ Never drop `--no-promote`: without it the version takes all live traffic.
    has `calendar.events` (the one in `backend-booking-beta-app-yaml` works; it
    also covers the Slot Finder's reads). Use real Turnstile keys. Set
    `BOOKING_EMAIL_FROM` once the domain is verified in Resend, so customers get
-   their confirmation and cancel link. Done 2026-12-01: version 2 of
-   `backend-app-yaml` (version 1 is the config before booking), sender
+   their confirmation and cancel link. Done 2026-12-01: version 3 of
+   `backend-app-yaml` (version 1 is the config before booking; version 3 also
+   replaces the JWT, cron, Resend, Maps, calendar client and invite secrets), sender
    `We-Fix-Consoles <support@we-fix-consoles.com>` (Cloudflare Email Routing
    forwards replies to the owner), Turnstile widget "We-Fix-Consoles booking".
-2. Merge this branch to main; CI deploys it.
+2. Merge this branch to main; CI deploys it. Right after, give the
+   `kpital-os-mcp` worker the new `CRON_SECRET` (`npx wrangler secret put
+   CRON_SECRET --name kpital-os-mcp`), before its 08:00 UTC run, and check
+   https://api.kpitaltech.com/api/public/booking/status says enabled.
 3. Build the website with `npm run build:prod` (production API and the real
-   Turnstile site key), and deploy it.
+   Turnstile site key), and deploy it. Book and cancel once on
+   we-fix-consoles.com: only the live domain exercises the real Turnstile key.
 4. Delete the `booking-beta` App Engine version.
+5. Once it has run cleanly for a day, retire the replaced credentials (the
+   Nov 19 version still uses them, so this ends rollback to it): the old Maps
+   key "Slot Finder Routes key", the old Resend key "KpitalOS", and the
+   calendar client's older secret.
+
+Rollback: `gcloud app services set-traffic default --splits=20261119t064024=1`
+for the backend; `npm run build` and deploy for a website without booking.
