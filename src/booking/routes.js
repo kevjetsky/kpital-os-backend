@@ -9,6 +9,8 @@
 //   POST /hold         hold a window for 10 minutes
 //   POST /release      let go of the customer's own hold
 //   POST /book         book a held window (Idempotency-Key header)
+//   POST /manage       the booking a customer's cancel link is for
+//   POST /cancel       the customer cancels it from that link
 //
 // Errors answer { error: "<code>" } with the codes the booking page knows.
 // Only the website origins may call it from a browser; Turnstile guards
@@ -21,13 +23,14 @@ import { isPushConfigured } from "../services/notificationService.js";
 import { SlotFinderError } from "../slotFinder/errors.js";
 import { getSlotFinderSettings } from "../slotFinder/settings.js";
 import { addDays, addMinutes, chicagoDateString, chicagoInstant, chicagoTime, isValidDateString, toChicagoRfc3339 } from "../slotFinder/time.js";
-import { addressKeyOf, pointInGeoJson, signAreaToken, verifyAreaToken } from "./area.js";
+import { addressKeyOf, pointInGeoJson, signAreaToken, signCancelToken, verifyAreaToken, verifyCancelToken } from "./area.js";
 import { offeredByDate, publicSlots } from "./availability.js";
+import { cancelBooking } from "./cancel.js";
 import { DEVICES, SERVICES } from "./catalog.js";
 import { calendarConfigured, loadBookingConfig, routesConfigured } from "./config.js";
 import { RoutesBudgetError, makeBookingDrive } from "./drive.js";
 import { Booking, bookingIndexesReady } from "./models.js";
-import { maskPhone, notifyBooking } from "./notify.js";
+import { maskPhone, notifyBooking, notifyCancellation } from "./notify.js";
 import {
   beginRequest,
   capReason,
@@ -40,6 +43,7 @@ import {
   releaseHold,
   releaseOwnHold
 } from "./store.js";
+import { SERVICE_ZIPS, zipVerdict } from "./zips.js";
 
 const router = Router();
 
@@ -207,7 +211,7 @@ async function context(req) {
     !config.areaTokenSecret && "BOOKING_AREA_TOKEN_SECRET",
     !config.ownerAccountId && "GOOGLE_CALENDAR_ACCOUNT_ID",
     !calendarConfigured() && "GOOGLE_CALENDAR_*",
-    !routesConfigured() && "GOOGLE_MAPS_API_KEY"
+    !config.driveEstimate && !routesConfigured() && "GOOGLE_MAPS_API_KEY"
   ].filter(Boolean);
   if (missing.length) throw new HttpError(503, "not_configured", { missing });
   await bookingIndexesReady();
@@ -239,14 +243,14 @@ router.get(
       enabled: config.enabled,
       modes: {
         calendar: calendarConfigured() ? "google" : "off",
-        drive: routesConfigured() ? "google" : "off",
+        drive: config.driveEstimate ? "estimate" : routesConfigured() ? "google" : "off",
         geocode: "census",
         push: isPushConfigured() ? "on" : "off",
         email: String(process.env.RESEND_API_KEY || "").trim() ? "resend" : "log",
         customerEmail: String(process.env.BOOKING_EMAIL_FROM || "").trim() ? "resend" : "log",
         sms: "log",
         turnstile: config.turnstileSecret ? "on" : "off",
-        serviceArea: config.serviceArea ? "polygon+drive" : "drive-only"
+        serviceArea: [SERVICE_ZIPS.in.size > 0 ? "zips" : "drive", config.serviceArea ? "polygon" : null].filter(Boolean).join("+")
       }
     });
   })
@@ -280,24 +284,39 @@ router.post(
 
     // Client coordinates are never trusted: the address is looked up here.
     const place = await resolveAddress(address);
-    if (!place || place.state !== "TX" || !Number.isFinite(place.lat)) {
-      log("booking_rejected", { route: "check-area", reason: place ? "not_texas" : "unparseable" });
-      return res.json({ inside: false, reason: "outside_area" });
+    if (!place || !Number.isFinite(place.lat)) {
+      log("booking_rejected", { route: "check-area", reason: "unparseable" });
+      return res.json({ inside: false, reason: "address_not_found" });
+    }
+    // What the customer is told when we don't go there: the ZIP code and city,
+    // so they can see which address we checked.
+    const outside = { inside: false, reason: "outside_area", zip: place.zip || "", city: place.city || "" };
+    if (place.state !== "TX") {
+      log("booking_rejected", { route: "check-area", reason: "not_texas" });
+      return res.json(outside);
+    }
+    // The owner's ZIP list decides. Without one, a drive-time cap from home base.
+    const zip = zipVerdict(place.zip);
+    if (zip && !zip.served) {
+      log("booking_rejected", { route: "check-area", reason: zip.listed === "out" ? "zip_out" : "zip_not_listed", zip: zip.zip });
+      return res.json(outside);
     }
     const point = { lat: place.lat, lng: place.lng };
     if (ctx.config.serviceArea && !pointInGeoJson(point, ctx.config.serviceArea)) {
-      log("booking_rejected", { route: "check-area", reason: "outside_polygon" });
-      return res.json({ inside: false, reason: "outside_area" });
+      log("booking_rejected", { route: "check-area", reason: "outside_polygon", zip: place.zip || "" });
+      return res.json(outside);
     }
-    const [fromHome] = await ctx.drive([{ from: ctx.settings.homeBase, to: place.address, departAt: ctx.now }]);
-    if (fromHome.unreachable || fromHome.minutes > ctx.config.maxDriveMin) {
-      log("booking_rejected", { route: "check-area", reason: fromHome.unreachable ? "unreachable" : "drive_cap" });
-      return res.json({ inside: false, reason: "outside_area" });
+    if (!zip) {
+      const [fromHome] = await ctx.drive([{ from: ctx.settings.homeBase, to: place.address, departAt: ctx.now }]);
+      if (fromHome.unreachable || fromHome.minutes > ctx.config.maxDriveMin) {
+        log("booking_rejected", { route: "check-area", reason: fromHome.unreachable ? "unreachable" : "drive_cap" });
+        return res.json(outside);
+      }
     }
     const areaToken = signAreaToken({ a: place.address, p: point, k: addressKeyOf(place.address) }, ctx.config.areaTokenSecret, {
       now: ctx.now.getTime()
     });
-    log("booking_area_inside", { polygon: Boolean(ctx.config.serviceArea) });
+    log("booking_area_inside", { zip: place.zip || "", polygon: Boolean(ctx.config.serviceArea) });
     return res.json({ inside: true, areaToken, address: place.address });
   })
 );
@@ -417,6 +436,8 @@ function validateBooking(body) {
 // Waits for the notifications, but never longer than this: on App Engine work
 // after the response is not guaranteed to run.
 const NOTIFY_WAIT_MS = 6000;
+// The cancel link keeps opening (to say the visit is over) this long after it.
+const CANCEL_LINK_DAYS_AFTER = 14;
 
 router.post(
   "/book",
@@ -523,11 +544,17 @@ router.post(
       claimedHoldId = null;
 
       const result = { bookingId, start: toChicagoRfc3339(start), end: toChicagoRfc3339(end), address: area.a, service: details.serviceLabel, console: details.device };
+      // The cancel link points back to the site the customer booked on (the
+      // live site, or a preview while testing).
+      const origin = String(req.headers.origin || "").replace(/\/+$/, "");
+      const site = origin && allowedOrigin(origin, ctx.config) ? origin : ctx.config.siteUrl;
+      const cancelToken = signCancelToken(bookingId, ctx.config.areaTokenSecret, { expiresAt: addMinutes(end, CANCEL_LINK_DAYS_AFTER * 24 * 60) });
+      const cancelUrl = `${site}/book/cancel#t=${cancelToken}`;
       await endRequest(idempotencyKey, result);
       log("booking_confirmed", { bookingId, date, time: hhmm, service: details.service, phone: maskPhone(details.phone) });
 
       await Promise.race([
-        notifyBooking(booking.toObject(), ctx.config).catch((error) => log("booking_notify_failed", { error: String(error?.message || error) })),
+        notifyBooking(booking.toObject(), ctx.config, { cancelUrl }).catch((error) => log("booking_notify_failed", { error: String(error?.message || error) })),
         new Promise((resolve) => setTimeout(resolve, NOTIFY_WAIT_MS))
       ]);
       return res.json(result);
@@ -536,6 +563,73 @@ router.post(
       await endRequest(idempotencyKey, null).catch(() => {});
       throw error;
     }
+  })
+);
+
+// ── the customer's cancel link ──
+// The link is /book/cancel#t=<token> on the website: the token rides in the
+// URL fragment (never sent to the website's server or analytics) and comes
+// here in a POST body (never in a URL, so never in request logs). Works even
+// while new bookings are switched off.
+
+async function linkContext(req) {
+  const config = req.bookingConfig;
+  if (!config.areaTokenSecret || !config.ownerAccountId) throw new HttpError(503, "not_configured");
+  await bookingIndexesReady();
+  const ctx = { config, now: new Date(), ip: req.ip || "" };
+  await rateLimit(ctx, "manage");
+  const bookingId = verifyCancelToken(req.body?.token, config.areaTokenSecret, { now: ctx.now.getTime() });
+  if (!bookingId) {
+    log("booking_rejected", { route: "manage", reason: "link_invalid" });
+    throw new HttpError(401, "link_invalid");
+  }
+  return { ...ctx, bookingId };
+}
+
+const publicBooking = (booking, now) => ({
+  bookingId: booking.bookingId,
+  status: booking.status,
+  start: toChicagoRfc3339(new Date(booking.start)),
+  end: toChicagoRfc3339(new Date(booking.end)),
+  address: booking.address,
+  service: booking.service,
+  serviceLabel: booking.serviceLabel,
+  device: booking.device,
+  language: booking.language,
+  canCancel: booking.status === "booked" && new Date(booking.start) > now
+});
+
+router.post(
+  "/manage",
+  route(async (req, res) => {
+    const ctx = await linkContext(req);
+    const booking = await Booking.findOne({ accountId: ctx.config.ownerAccountId, bookingId: ctx.bookingId }).lean();
+    if (!booking) throw new HttpError(404, "booking_not_found");
+    res.json(publicBooking(booking, ctx.now));
+  })
+);
+
+router.post(
+  "/cancel",
+  route(async (req, res) => {
+    const ctx = await linkContext(req);
+    const accountId = ctx.config.ownerAccountId;
+    const existing = await Booking.findOne({ accountId, bookingId: ctx.bookingId }).lean();
+    if (!existing) throw new HttpError(404, "booking_not_found");
+    if (existing.status === "cancelled") return res.json({ ...publicBooking(existing, ctx.now), alreadyCancelled: true });
+    if (new Date(existing.start) <= ctx.now) throw new HttpError(409, "too_late", publicBooking(existing, ctx.now));
+
+    const result = await cancelBooking(accountId, ctx.bookingId, { by: "customer", now: ctx.now });
+    if (!result.found) throw new HttpError(404, "booking_not_found");
+    if (!result.alreadyCancelled) {
+      await Promise.race([
+        notifyCancellation(result.booking, ctx.config, { calendarEvent: result.calendarEvent }).catch((error) =>
+          log("booking_notify_failed", { error: String(error?.message || error) })
+        ),
+        new Promise((resolve) => setTimeout(resolve, NOTIFY_WAIT_MS))
+      ]);
+    }
+    res.json({ ...publicBooking(result.booking, ctx.now), alreadyCancelled: result.alreadyCancelled });
   })
 );
 

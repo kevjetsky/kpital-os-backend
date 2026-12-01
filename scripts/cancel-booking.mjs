@@ -8,8 +8,7 @@
 // variables of the deployment that took the booking.
 import "dotenv/config";
 import mongoose from "mongoose";
-import { Booking, BookingLock } from "../src/booking/models.js";
-import { deleteEvent } from "../src/services/googleCalendar.js";
+import { cancelBooking } from "../src/booking/cancel.js";
 
 const bookingId = String(process.argv[2] || "").trim();
 if (!/^WFC-[A-Z2-9]{6}$/.test(bookingId)) {
@@ -24,21 +23,16 @@ if (!accountId || !process.env.MONGODB_URI) {
 
 await mongoose.connect(process.env.MONGODB_URI);
 try {
-  const booking = await Booking.findOne({ accountId, bookingId }).lean();
-  if (!booking) {
+  const result = await cancelBooking(accountId, bookingId, { by: "owner" });
+  if (!result.found) {
     console.log(`${bookingId}: not found.`);
     process.exitCode = 1;
-  } else if (booking.status === "cancelled") {
+  } else if (result.alreadyCancelled) {
     console.log(`${bookingId}: already cancelled.`);
   } else {
-    let calendar = "no event";
-    if (booking.eventId) {
-      await deleteEvent(booking.eventId, { calendarId: booking.calendarId });
-      calendar = "event removed";
-    }
-    await Booking.updateOne({ accountId, bookingId }, { $set: { status: "cancelled", cancelledAt: new Date() } });
-    await BookingLock.deleteOne({ accountId, bookingId });
+    const calendar = { deleted: "event removed", none: "no event", delete_failed: "the calendar event could NOT be removed, delete it by hand" }[result.calendarEvent];
     console.log(`${bookingId}: cancelled (${calendar}).`);
+    if (result.calendarEvent === "delete_failed") process.exitCode = 1;
   }
 } finally {
   await mongoose.disconnect();

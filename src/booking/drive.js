@@ -13,6 +13,7 @@
 // it is asked, because the booking page shares the Google project's daily
 // Routes limit with the Slot Finder.
 import { getDriveMatrix, normalizeAddress } from "../services/driveTime.js";
+import { metresBetween, resolveAddress } from "../services/geoService.js";
 import { SlotFinderError } from "../slotFinder/errors.js";
 import { addDays, chicagoDateString, chicagoInstant, chicagoTime } from "../slotFinder/time.js";
 import { spendRoutes } from "./store.js";
@@ -48,8 +49,31 @@ function remember(key, result, nowMs) {
   cache.set(key, { result, expiresAt: nowMs + TTL_MS });
 }
 
+// Test copies only (BOOKING_DRIVE_ESTIMATE=true): drive minutes from the
+// straight-line distance between the two addresses (looked up with the free
+// Census geocoder), so a load test costs no Google Routes money and gives the
+// same answer every run. Never for real customers: it ignores roads and traffic.
+export function estimateMinutes(a, b) {
+  const miles = metresBetween(a, b) / 1609.344;
+  return miles < 0.05 ? 0 : Math.round(6 + (miles * 1.3 * 60) / 38);
+}
+
+function makeEstimateDrive() {
+  return async function estimatedDriveMatrix(legs) {
+    return Promise.all(
+      legs.map(async (leg) => {
+        if (normalizeAddress(leg.from) === normalizeAddress(leg.to)) return { minutes: 0 };
+        const [from, to] = await Promise.all([resolveAddress(leg.from), resolveAddress(leg.to)]);
+        if (!Number.isFinite(from?.lat) || !Number.isFinite(to?.lat)) return { unreachable: true };
+        return { minutes: estimateMinutes(from, to) };
+      })
+    );
+  };
+}
+
 // A getDriveMatrix(legs, { now }) for findSlots.
 export function makeBookingDrive({ config, now }) {
+  if (config.driveEstimate) return makeEstimateDrive();
   const typicalDay = addDays(chicagoDateString(now), 1);
   const typical = (departAt) => chicagoInstant(typicalDay, chicagoTime(new Date(departAt)));
 

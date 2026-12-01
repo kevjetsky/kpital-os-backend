@@ -5,8 +5,8 @@
 // Only the business whose calendar takes the bookings (GOOGLE_CALENDAR_ACCOUNT_ID).
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
-import { Booking, BookingLock } from "../booking/models.js";
-import { deleteEvent } from "../services/googleCalendar.js";
+import { cancelBooking } from "../booking/cancel.js";
+import { Booking } from "../booking/models.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -32,23 +32,10 @@ router.get("/", async (req, res, next) => {
 
 router.post("/:bookingId/cancel", async (req, res, next) => {
   try {
-    const bookingId = String(req.params.bookingId || "");
-    const booking = await Booking.findOne({ accountId: req.accountId, bookingId }).lean();
-    if (!booking) return res.status(404).json({ message: "Booking not found." });
-    if (booking.status === "cancelled") return res.json({ ok: true, calendarEvent: "none", alreadyCancelled: true });
-
-    let calendarEvent = "none";
-    if (booking.eventId) {
-      calendarEvent = await deleteEvent(booking.eventId, { calendarId: booking.calendarId })
-        .then(() => "deleted")
-        .catch((error) => {
-          console.error(JSON.stringify({ event: "booking_cancel_calendar_failed", bookingId, error: String(error?.message || error) }));
-          return "delete_failed";
-        });
-    }
-    await Booking.updateOne({ accountId: req.accountId, bookingId }, { $set: { status: "cancelled", cancelledAt: new Date() } });
-    await BookingLock.deleteOne({ accountId: req.accountId, bookingId });
-    res.json({ ok: true, calendarEvent });
+    const result = await cancelBooking(req.accountId, String(req.params.bookingId || ""), { by: "owner" });
+    if (!result.found) return res.status(404).json({ message: "Booking not found." });
+    if (result.alreadyCancelled) return res.json({ ok: true, calendarEvent: "none", alreadyCancelled: true });
+    res.json({ ok: true, calendarEvent: result.calendarEvent });
   } catch (error) {
     next(error);
   }

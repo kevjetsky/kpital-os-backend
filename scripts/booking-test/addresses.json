@@ -1,0 +1,3040 @@
+{
+ "77002": {
+  "zip": "77002",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "202 W Webster St, Houston, TX 77002",
+  "writtenZip": "77002",
+  "census": {
+   "matched": "202 WEBSTER ST, HOUSTON, TX, 77002",
+   "zip": "77002"
+  },
+  "tried": 2
+ },
+ "77003": {
+  "zip": "77003",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "1250 Hadley St, Houston, TX 77003",
+  "writtenZip": "77003",
+  "census": {
+   "matched": "1250 HADLEY ST, HOUSTON, TX, 77003",
+   "zip": "77003"
+  },
+  "tried": 1
+ },
+ "77004": {
+  "zip": "77004",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "8400 Fannin St, Houston, TX 77004",
+  "writtenZip": "77004",
+  "census": {
+   "matched": "8400 FANNIN ST, HOUSTON, TX, 77004",
+   "zip": "77004"
+  },
+  "tried": 1
+ },
+ "77005": {
+  "zip": "77005",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "1926 University Blvd, Houston, TX 77005",
+  "writtenZip": "77005",
+  "census": {
+   "matched": "1926 UNIVERSITY BLVD, HOUSTON, TX, 77005",
+   "zip": "77005"
+  },
+  "tried": 1
+ },
+ "77006": {
+  "zip": "77006",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "5251 Parkway Dr, Houston, TX 77006",
+  "writtenZip": "77006",
+  "census": {
+   "matched": "5251 PARKWAY DR, HOUSTON, TX, 77006",
+   "zip": "77006"
+  },
+  "tried": 1
+ },
+ "77007": {
+  "zip": "77007",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "5850 Katy St, Houston, TX 77007",
+  "writtenZip": "77007",
+  "census": {
+   "matched": "5850 KATY ST, HOUSTON, TX, 77007",
+   "zip": "77007"
+  },
+  "tried": 2
+ },
+ "77008": {
+  "zip": "77008",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "12231 Hempstead Rd, Houston, TX 77008",
+  "writtenZip": "77008",
+  "census": {
+   "matched": "12231 HEMPSTEAD RD, HOUSTON, TX, 77008",
+   "zip": "77008"
+  },
+  "tried": 1
+ },
+ "77009": {
+  "zip": "77009",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "6007 N Main St, Houston, TX 77009",
+  "writtenZip": "77009",
+  "census": {
+   "matched": "6007 N MAIN ST, HOUSTON, TX, 77009",
+   "zip": "77009"
+  },
+  "tried": 1
+ },
+ "77010": {
+  "zip": "77010",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "2015 Caroline St, Houston, TX 77010",
+  "writtenZip": "77010",
+  "census": {
+   "matched": "2015 CAROLINE ST, HOUSTON, TX, 77010",
+   "zip": "77010"
+  },
+  "tried": 1
+ },
+ "77011": {
+  "zip": "77011",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "151 Forest Hill Blvd, Houston, TX 77011",
+  "writtenZip": "77011",
+  "census": {
+   "matched": "151 FOREST HILL BLVD, HOUSTON, TX, 77011",
+   "zip": "77011"
+  },
+  "tried": 1
+ },
+ "77012": {
+  "zip": "77012",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "7251 Patricia Ln, Houston, TX 77012",
+  "writtenZip": "77012",
+  "census": {
+   "matched": "7251 PATRICIA LN, HOUSTON, TX, 77012",
+   "zip": "77012"
+  },
+  "tried": 1
+ },
+ "77013": {
+  "zip": "77013",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "5150 Oates Rd, Houston, TX 77013",
+  "writtenZip": "77013",
+  "census": {
+   "matched": "5150 OATES RD, HOUSTON, TX, 77013",
+   "zip": "77013"
+  },
+  "tried": 2
+ },
+ "77014": {
+  "zip": "77014",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "14521 Forest Branch Blvd, Houston, TX 77014",
+  "writtenZip": "77014",
+  "census": {
+   "matched": "14521 FOREST BRANCH BLVD, HOUSTON, TX, 77014",
+   "zip": "77014"
+  },
+  "tried": 1
+ },
+ "77015": {
+  "zip": "77015",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "251 Lansing Crest Dr, Houston, TX 77015",
+  "writtenZip": "77015",
+  "census": {
+   "matched": "251 LANSING CREST DR, HOUSTON, TX, 77015",
+   "zip": "77015"
+  },
+  "tried": 2
+ },
+ "77016": {
+  "zip": "77016",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "11355 Ribstone Dr, Houston, TX 77016",
+  "writtenZip": "77016",
+  "census": {
+   "matched": "11355 RIBSTONE DR, HOUSTON, TX, 77016",
+   "zip": "77016"
+  },
+  "tried": 1
+ },
+ "77017": {
+  "zip": "77017",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "2601 Leprechaun St, Houston, TX 77017",
+  "writtenZip": "77017",
+  "census": {
+   "matched": "2601 LEPRECHAUN ST, HOUSTON, TX, 77017",
+   "zip": "77017"
+  },
+  "tried": 1
+ },
+ "77018": {
+  "zip": "77018",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "1311 Ansbury Dr, Houston, TX 77018",
+  "writtenZip": "77018",
+  "census": {
+   "matched": "1311 ANSBURY DR, HOUSTON, TX, 77018",
+   "zip": "77018"
+  },
+  "tried": 1
+ },
+ "77019": {
+  "zip": "77019",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "1950 S Shepherd Dr, Houston, TX 77019",
+  "writtenZip": "77019",
+  "census": {
+   "matched": "1950 S SHEPHERD DR, HOUSTON, TX, 77019",
+   "zip": "77019"
+  },
+  "tried": 2
+ },
+ "77020": {
+  "zip": "77020",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "7251 Victoria St, Houston, TX 77020",
+  "writtenZip": "77020",
+  "census": {
+   "matched": "7251 VICTORIA ST, HOUSTON, TX, 77020",
+   "zip": "77020"
+  },
+  "tried": 1
+ },
+ "77021": {
+  "zip": "77021",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "6651 Foster St, Houston, TX 77021",
+  "writtenZip": "77021",
+  "census": {
+   "matched": "6651 FOSTER ST, HOUSTON, TX, 77021",
+   "zip": "77021"
+  },
+  "tried": 1
+ },
+ "77022": {
+  "zip": "77022",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "8607 N Main St, Houston, TX 77022",
+  "writtenZip": "77022",
+  "census": {
+   "matched": "8607 N MAIN ST, HOUSTON, TX, 77022",
+   "zip": "77022"
+  },
+  "tried": 1
+ },
+ "77023": {
+  "zip": "77023",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "3750 Brock St, Houston, TX 77023",
+  "writtenZip": "77023",
+  "census": {
+   "matched": "3750 BROCK ST, HOUSTON, TX, 77023",
+   "zip": "77023"
+  },
+  "tried": 2
+ },
+ "77024": {
+  "zip": "77024",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "746 Piney Point Rd, Houston, TX 77024",
+  "writtenZip": "77024",
+  "census": {
+   "matched": "746 PINEY POINT RD, HOUSTON, TX, 77024",
+   "zip": "77024"
+  },
+  "tried": 1
+ },
+ "77025": {
+  "zip": "77025",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "2250 S Braeswood Blvd, Houston, TX 77025",
+  "writtenZip": "77025",
+  "census": {
+   "matched": "2250 S BRAESWOOD BLVD, HOUSTON, TX, 77025",
+   "zip": "77025"
+  },
+  "tried": 1
+ },
+ "77026": {
+  "zip": "77026",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "10697 Hirsch Rd, Houston, TX 77026",
+  "writtenZip": "77026",
+  "census": {
+   "matched": "10697 HIRSCH RD, HOUSTON, TX, 77026",
+   "zip": "77026"
+  },
+  "tried": 1
+ },
+ "77027": {
+  "zip": "77027",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "5030 Buffalo Speedway, Houston, TX 77027",
+  "writtenZip": "77027",
+  "census": {
+   "matched": "5030 BUFFALO SPEEDWAY, HOUSTON, TX, 77027",
+   "zip": "77027"
+  },
+  "tried": 1
+ },
+ "77028": {
+  "zip": "77028",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "8450 Flintridge Dr, Houston, TX 77028",
+  "writtenZip": "77028",
+  "census": {
+   "matched": "8450 FLINTRIDGE DR, HOUSTON, TX, 77028",
+   "zip": "77028"
+  },
+  "tried": 2
+ },
+ "77029": {
+  "zip": "77029",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "1051 Baca St, Houston, TX 77029",
+  "writtenZip": "77029",
+  "census": {
+   "matched": "1051 BACA ST, HOUSTON, TX, 77029",
+   "zip": "77029"
+  },
+  "tried": 1
+ },
+ "77030": {
+  "zip": "77030",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "8184 N Stadium Dr, Houston, TX 77030",
+  "writtenZip": "77030",
+  "census": {
+   "matched": "8184 N STADIUM DR, HOUSTON, TX, 77030",
+   "zip": "77030"
+  },
+  "tried": 1
+ },
+ "77031": {
+  "zip": "77031",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "10558 Altonbury Ln, Houston, TX 77031",
+  "writtenZip": "77031",
+  "census": {
+   "matched": "10558 ALTONBURY LN, HOUSTON, TX, 77031",
+   "zip": "77031"
+  },
+  "tried": 1
+ },
+ "77032": {
+  "zip": "77032",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "4715 World Houston Pkwy, Houston, TX 77032",
+  "writtenZip": "77032",
+  "census": {
+   "matched": "4715 WORLD HOUSTON PKWY, HOUSTON, TX, 77032",
+   "zip": "77032"
+  },
+  "tried": 1
+ },
+ "77033": {
+  "zip": "77033",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "9051 Chain St, Houston, TX 77033",
+  "writtenZip": "77033",
+  "census": {
+   "matched": "9051 CHAIN ST, HOUSTON, TX, 77033",
+   "zip": "77033"
+  },
+  "tried": 1
+ },
+ "77034": {
+  "zip": "77034",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "8151 Bronson St, Houston, TX 77034",
+  "writtenZip": "77034",
+  "census": {
+   "matched": "8151 BRONSON ST, HOUSTON, TX, 77034",
+   "zip": "77034"
+  },
+  "tried": 1
+ },
+ "77035": {
+  "zip": "77035",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "10351 Barada St, Houston, TX 77035",
+  "writtenZip": "77035",
+  "census": {
+   "matched": "10351 BARADA ST, HOUSTON, TX, 77035",
+   "zip": "77035"
+  },
+  "tried": 1
+ },
+ "77036": {
+  "zip": "77036",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "7715 Pella Dr, Houston, TX 77036",
+  "writtenZip": "77036",
+  "census": {
+   "matched": "7715 PELLA DR, HOUSTON, TX, 77036",
+   "zip": "77036"
+  },
+  "tried": 1
+ },
+ "77037": {
+  "zip": "77037",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "303 Aldine Mail Rd, Houston, TX 77037",
+  "writtenZip": "77037",
+  "census": {
+   "matched": "303 ALDINE MAIL RD, HOUSTON, TX, 77037",
+   "zip": "77037"
+  },
+  "tried": 1
+ },
+ "77038": {
+  "zip": "77038",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "1550 Wilshire Park Dr, Houston, TX 77038",
+  "writtenZip": "77038",
+  "census": {
+   "matched": "1550 WILSHIRE PARK DR, HOUSTON, TX, 77038",
+   "zip": "77038"
+  },
+  "tried": 1
+ },
+ "77039": {
+  "zip": "77039",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "5917 Etheline Dr, Houston, TX 77039",
+  "writtenZip": "77039",
+  "census": {
+   "matched": "5917 ETHELINE DR, HOUSTON, TX, 77039",
+   "zip": "77039"
+  },
+  "tried": 1
+ },
+ "77040": {
+  "zip": "77040",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "9950 W Gulf Bank Rd, Houston, TX 77040",
+  "writtenZip": "77040",
+  "census": {
+   "matched": "9950 W GULF BANK RD, HOUSTON, TX, 77040",
+   "zip": "77040"
+  },
+  "tried": 1
+ },
+ "77041": {
+  "zip": "77041",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "12700 Sweet Birch Ln, Houston, TX 77041",
+  "writtenZip": "77041",
+  "census": {
+   "matched": "12700 SWEET BIRCH LN, HOUSTON, TX, 77041",
+   "zip": "77041"
+  },
+  "tried": 1
+ },
+ "77042": {
+  "zip": "77042",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "301 Cove Creek Ln, Houston, TX 77042",
+  "writtenZip": "77042",
+  "census": {
+   "matched": "301 COVE CREEK LN, HOUSTON, TX, 77042",
+   "zip": "77042"
+  },
+  "tried": 1
+ },
+ "77043": {
+  "zip": "77043",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "2851 Stetson Ln, Houston, TX 77043",
+  "writtenZip": "77043",
+  "census": {
+   "matched": "2851 STETSON LN, HOUSTON, TX, 77043",
+   "zip": "77043"
+  },
+  "tried": 1
+ },
+ "77044": {
+  "zip": "77044",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "12301 Greencanyon Dr, Houston, TX 77044",
+  "writtenZip": "77044",
+  "census": {
+   "matched": "12301 GREENCANYON DR, HOUSTON, TX, 77044",
+   "zip": "77044"
+  },
+  "tried": 1
+ },
+ "77045": {
+  "zip": "77045",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "12255 Amelia Dr, Houston, TX 77045",
+  "writtenZip": "77045",
+  "census": {
+   "matched": "12255 AMELIA DR, HOUSTON, TX, 77045",
+   "zip": "77045"
+  },
+  "tried": 1
+ },
+ "77046": {
+  "zip": "77046",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "51 City Club Dr, Houston, TX 77046",
+  "writtenZip": "77046",
+  "census": {
+   "matched": "51 CITY CLUB DR, HOUSTON, TX, 77046",
+   "zip": "77046"
+  },
+  "tried": 1
+ },
+ "77047": {
+  "zip": "77047",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "11150 Cullen Blvd, Houston, TX 77047",
+  "writtenZip": "77047",
+  "census": {
+   "matched": "11150 CULLEN BLVD, HOUSTON, TX, 77047",
+   "zip": "77047"
+  },
+  "tried": 1
+ },
+ "77048": {
+  "zip": "77048",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "10651 Chickadee Ln, Houston, TX 77048",
+  "writtenZip": "77048",
+  "census": {
+   "matched": "10651 CHICKADEE LN, HOUSTON, TX, 77048",
+   "zip": "77048"
+  },
+  "tried": 1
+ },
+ "77049": {
+  "zip": "77049",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "15519 Miller Road 1, Houston, TX 77049",
+  "writtenZip": "77049",
+  "census": {
+   "matched": "15519 MILLER ROAD 1, HOUSTON, TX, 77049",
+   "zip": "77049"
+  },
+  "tried": 1
+ },
+ "77050": {
+  "zip": "77050",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "12201 San Lucia River Dr, Houston, TX 77050",
+  "writtenZip": "77050",
+  "census": {
+   "matched": "12201 SAN LUCIA RIVER DR, HOUSTON, TX, 77050",
+   "zip": "77050"
+  },
+  "tried": 1
+ },
+ "77051": {
+  "zip": "77051",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "8451 Vera Lou St, Houston, TX 77051",
+  "writtenZip": "77051",
+  "census": {
+   "matched": "8451 VERA LOU ST, HOUSTON, TX, 77051",
+   "zip": "77051"
+  },
+  "tried": 1
+ },
+ "77053": {
+  "zip": "77053",
+  "city": "Houston",
+  "county": "Fort Bend",
+  "listed": "in",
+  "address": "16351 Petaluma Dr, Houston, TX 77053",
+  "writtenZip": "77053",
+  "census": {
+   "matched": "16351 PETALUMA DR, HOUSTON, TX, 77053",
+   "zip": "77053"
+  },
+  "tried": 1
+ },
+ "77054": {
+  "zip": "77054",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "8046 Almeda Rd, Houston, TX 77054",
+  "writtenZip": "77054",
+  "census": {
+   "matched": "8046 ALMEDA RD, HOUSTON, TX, 77054",
+   "zip": "77054"
+  },
+  "tried": 1
+ },
+ "77055": {
+  "zip": "77055",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "8251 Westwood Dr, Houston, TX 77055",
+  "writtenZip": "77055",
+  "census": {
+   "matched": "8251 WESTWOOD DR, HOUSTON, TX, 77055",
+   "zip": "77055"
+  },
+  "tried": 1
+ },
+ "77056": {
+  "zip": "77056",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "5551 Bosque St, Houston, TX 77056",
+  "writtenZip": "77056",
+  "census": {
+   "matched": "5551 BOSQUE ST, HOUSTON, TX, 77056",
+   "zip": "77056"
+  },
+  "tried": 1
+ },
+ "77057": {
+  "zip": "77057",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "5701 Winsome Ln, Houston, TX 77057",
+  "writtenZip": "77057",
+  "census": {
+   "matched": "5701 WINSOME LN, HOUSTON, TX, 77057",
+   "zip": "77057"
+  },
+  "tried": 1
+ },
+ "77058": {
+  "zip": "77058",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "120 Surf Ct, Houston, TX 77058",
+  "writtenZip": "77058",
+  "census": {
+   "matched": "120 SURF CT, HOUSTON, TX, 77058",
+   "zip": "77058"
+  },
+  "tried": 1
+ },
+ "77059": {
+  "zip": "77059",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "2309 Oak Links Ave, Houston, TX 77059",
+  "writtenZip": "77059",
+  "census": {
+   "matched": "2309 OAK LINKS AVE, HOUSTON, TX, 77059",
+   "zip": "77059"
+  },
+  "tried": 1
+ },
+ "77060": {
+  "zip": "77060",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "16733 W Hardy Rd, Houston, TX 77060",
+  "writtenZip": "77060",
+  "census": {
+   "matched": "16733 W HARDY RD, HOUSTON, TX, 77060",
+   "zip": "77060"
+  },
+  "tried": 1
+ },
+ "77061": {
+  "zip": "77061",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "8925 Tewantin Dr, Houston, TX 77061",
+  "writtenZip": "77061",
+  "census": {
+   "matched": "8925 TEWANTIN DR, HOUSTON, TX, 77061",
+   "zip": "77061"
+  },
+  "tried": 1
+ },
+ "77062": {
+  "zip": "77062",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "1761 Gunwale Rd, Houston, TX 77062",
+  "writtenZip": "77062",
+  "census": {
+   "matched": "1761 GUNWALE RD, HOUSTON, TX, 77062",
+   "zip": "77062"
+  },
+  "tried": 1
+ },
+ "77063": {
+  "zip": "77063",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "50 Maggie Ln, Houston, TX 77063",
+  "writtenZip": "77063",
+  "census": {
+   "matched": "50 MAGGIE LN, HOUSTON, TX, 77063",
+   "zip": "77063"
+  },
+  "tried": 1
+ },
+ "77064": {
+  "zip": "77064",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "51 Oakmont Ct, Houston, TX 77064",
+  "writtenZip": "77064",
+  "census": {
+   "matched": "51 OAKMONT CT, HOUSTON, TX, 77064",
+   "zip": "77064"
+  },
+  "tried": 1
+ },
+ "77065": {
+  "zip": "77065",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "10050 Huffmeister Rd, Houston, TX 77065",
+  "writtenZip": "77065",
+  "census": {
+   "matched": "10050 HUFFMEISTER RD, HOUSTON, TX, 77065",
+   "zip": "77065"
+  },
+  "tried": 1
+ },
+ "77066": {
+  "zip": "77066",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "13509 Champion Forest Dr, Houston, TX 77066",
+  "writtenZip": "77066",
+  "census": {
+   "matched": "13509 CHAMPION FOREST DR, HOUSTON, TX, 77066",
+   "zip": "77066"
+  },
+  "tried": 1
+ },
+ "77067": {
+  "zip": "77067",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "11843 Spears Rd, Houston, TX 77067",
+  "writtenZip": "77067",
+  "census": {
+   "matched": "11843 SPEARS RD, HOUSTON, TX, 77067",
+   "zip": "77067"
+  },
+  "tried": 1
+ },
+ "77068": {
+  "zip": "77068",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "14875 Falling Creek Dr, Houston, TX 77068",
+  "writtenZip": "77068",
+  "census": {
+   "matched": "14875 FALLING CREEK DR, HOUSTON, TX, 77068",
+   "zip": "77068"
+  },
+  "tried": 1
+ },
+ "77069": {
+  "zip": "77069",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "14236 Wunderlich Dr, Houston, TX 77069",
+  "writtenZip": "77069",
+  "census": {
+   "matched": "14236 WUNDERLICH DR, HOUSTON, TX, 77069",
+   "zip": "77069"
+  },
+  "tried": 1
+ },
+ "77070": {
+  "zip": "77070",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "12150 Mazefield Ct, Houston, TX 77070",
+  "writtenZip": "77070",
+  "census": {
+   "matched": "12150 MAZEFIELD CT, HOUSTON, TX, 77070",
+   "zip": "77070"
+  },
+  "tried": 1
+ },
+ "77071": {
+  "zip": "77071",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "8950 S Gessner Dr, Houston, TX 77071",
+  "writtenZip": "77071",
+  "census": {
+   "matched": "8950 S GESSNER DR, HOUSTON, TX, 77071",
+   "zip": "77071"
+  },
+  "tried": 1
+ },
+ "77072": {
+  "zip": "77072",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "7050 Windvine Dr, Houston, TX 77072",
+  "writtenZip": "77072",
+  "census": {
+   "matched": "7050 WINDVINE DR, HOUSTON, TX, 77072",
+   "zip": "77072"
+  },
+  "tried": 1
+ },
+ "77073": {
+  "zip": "77073",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "1051 Pickrell Ct, Houston, TX 77073",
+  "writtenZip": "77073",
+  "census": {
+   "matched": "1051 PICKRELL CT, HOUSTON, TX, 77073",
+   "zip": "77073"
+  },
+  "tried": 1
+ },
+ "77074": {
+  "zip": "77074",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "8701 Birdwood Rd, Houston, TX 77074",
+  "writtenZip": "77074",
+  "census": {
+   "matched": "8701 BIRDWOOD RD, HOUSTON, TX, 77074",
+   "zip": "77074"
+  },
+  "tried": 1
+ },
+ "77075": {
+  "zip": "77075",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "9551 Almeda Pines Dr, Houston, TX 77075",
+  "writtenZip": "77075",
+  "census": {
+   "matched": "9551 ALMEDA PINES DR, HOUSTON, TX, 77075",
+   "zip": "77075"
+  },
+  "tried": 1
+ },
+ "77076": {
+  "zip": "77076",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "7250 Rittenhouse Village Ct, Houston, TX 77076",
+  "writtenZip": "77076",
+  "census": {
+   "matched": "7250 RITTENHOUSE VILLAGE CT, HOUSTON, TX, 77076",
+   "zip": "77076"
+  },
+  "tried": 1
+ },
+ "77077": {
+  "zip": "77077",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "2151 Whittington Ct S, Houston, TX 77077",
+  "writtenZip": "77077",
+  "census": {
+   "matched": "2151 WHITTINGTON CT S, HOUSTON, TX, 77077",
+   "zip": "77077"
+  },
+  "tried": 1
+ },
+ "77078": {
+  "zip": "77078",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "9875 Arvin St, Houston, TX 77078",
+  "writtenZip": "77078",
+  "census": {
+   "matched": "9875 ARVIN ST, HOUSTON, TX, 77078",
+   "zip": "77078"
+  },
+  "tried": 1
+ },
+ "77079": {
+  "zip": "77079",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "151 Quitman St, Houston, TX 77079",
+  "writtenZip": "77079",
+  "census": {
+   "matched": "151 QUITMAN ST, HOUSTON, TX, 77079",
+   "zip": "77079"
+  },
+  "tried": 1
+ },
+ "77080": {
+  "zip": "77080",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "9469 Campbell Rd, Houston, TX 77080",
+  "writtenZip": "77080",
+  "census": {
+   "matched": "9469 CAMPBELL RD, HOUSTON, TX, 77080",
+   "zip": "77080"
+  },
+  "tried": 1
+ },
+ "77081": {
+  "zip": "77081",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "5951 Royalton St, Houston, TX 77081",
+  "writtenZip": "77081",
+  "census": {
+   "matched": "5951 ROYALTON ST, HOUSTON, TX, 77081",
+   "zip": "77081"
+  },
+  "tried": 1
+ },
+ "77082": {
+  "zip": "77082",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "150 Bridge Crest Blvd, Houston, TX 77082",
+  "writtenZip": "77082",
+  "census": {
+   "matched": "150 BRIDGE CREST BLVD, HOUSTON, TX, 77082",
+   "zip": "77082"
+  },
+  "tried": 1
+ },
+ "77083": {
+  "zip": "77083",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "7356 Winding Canyon Ln, Houston, TX 77083",
+  "writtenZip": "77083",
+  "census": {
+   "matched": "7356 WINDING CANYON LN, HOUSTON, TX, 77083",
+   "zip": "77083"
+  },
+  "tried": 1
+ },
+ "77084": {
+  "zip": "77084",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "16650 Cromarty Ct, Houston, TX 77084",
+  "writtenZip": "77084",
+  "census": {
+   "matched": "16650 CROMARTY CT, HOUSTON, TX, 77084",
+   "zip": "77084"
+  },
+  "tried": 2
+ },
+ "77085": {
+  "zip": "77085",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "6450 Anderson Rd, Houston, TX 77085",
+  "writtenZip": "77085",
+  "census": {
+   "matched": "6450 ANDERSON RD, HOUSTON, TX, 77085",
+   "zip": "77085"
+  },
+  "tried": 1
+ },
+ "77086": {
+  "zip": "77086",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "7150 Cerca Ct, Houston, TX 77086",
+  "writtenZip": "77086",
+  "census": {
+   "matched": "7150 CERCA CT, HOUSTON, TX, 77086",
+   "zip": "77086"
+  },
+  "tried": 1
+ },
+ "77087": {
+  "zip": "77087",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "7651 Dixie Dr, Houston, TX 77087",
+  "writtenZip": "77087",
+  "census": {
+   "matched": "7651 DIXIE DR, HOUSTON, TX, 77087",
+   "zip": "77087"
+  },
+  "tried": 1
+ },
+ "77088": {
+  "zip": "77088",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "5551 Misty Trl, Houston, TX 77088",
+  "writtenZip": "77088",
+  "census": {
+   "matched": "5551 MISTY TRL, HOUSTON, TX, 77088",
+   "zip": "77088"
+  },
+  "tried": 1
+ },
+ "77089": {
+  "zip": "77089",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "11050 Stoneridge Canyon Ct, Houston, TX 77089",
+  "writtenZip": "77089",
+  "census": {
+   "matched": "11050 STONERIDGE CANYON CT, HOUSTON, TX, 77089",
+   "zip": "77089"
+  },
+  "tried": 1
+ },
+ "77090": {
+  "zip": "77090",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "out",
+  "address": "1661 Grand Valley Dr, Houston, TX 77090",
+  "writtenZip": "77090",
+  "census": {
+   "matched": "1661 GRAND VALLEY DR, HOUSTON, TX, 77090",
+   "zip": "77090"
+  },
+  "tried": 1
+ },
+ "77091": {
+  "zip": "77091",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "6000 W Tidwell Rd, Houston, TX 77091",
+  "writtenZip": "77091",
+  "census": {
+   "matched": "6000 W TIDWELL RD, HOUSTON, TX, 77091",
+   "zip": "77091"
+  },
+  "tried": 1
+ },
+ "77092": {
+  "zip": "77092",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "6673 Underhill St, Houston, TX 77092",
+  "writtenZip": "77092",
+  "census": {
+   "matched": "6673 UNDERHILL ST, HOUSTON, TX, 77092",
+   "zip": "77092"
+  },
+  "tried": 1
+ },
+ "77093": {
+  "zip": "77093",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "11310 Allwood St, Houston, TX 77093",
+  "writtenZip": "77093",
+  "census": {
+   "matched": "11310 ALLWOOD ST, HOUSTON, TX, 77093",
+   "zip": "77093"
+  },
+  "tried": 1
+ },
+ "77094": {
+  "zip": "77094",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "19200 Foxtree Ln, Houston, TX 77094",
+  "writtenZip": "77094",
+  "census": {
+   "matched": "19200 FOXTREE LN, HOUSTON, TX, 77094",
+   "zip": "77094"
+  },
+  "tried": 1
+ },
+ "77095": {
+  "zip": "77095",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "8525 Copperbrook Dr, Houston, TX 77095",
+  "writtenZip": "77095",
+  "census": {
+   "matched": "8525 COPPERBROOK DR, HOUSTON, TX, 77095",
+   "zip": "77095"
+  },
+  "tried": 1
+ },
+ "77096": {
+  "zip": "77096",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "12974 Beechnut St, Houston, TX 77096",
+  "writtenZip": "77096",
+  "census": {
+   "matched": "12974 BEECHNUT ST, HOUSTON, TX, 77096",
+   "zip": "77096"
+  },
+  "tried": 1
+ },
+ "77098": {
+  "zip": "77098",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "5471 Greenbriar St, Houston, TX 77098",
+  "writtenZip": "77098",
+  "census": {
+   "matched": "5471 GREENBRIAR ST, HOUSTON, TX, 77098",
+   "zip": "77098"
+  },
+  "tried": 1
+ },
+ "77099": {
+  "zip": "77099",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "10651 Cobleskill Ln, Houston, TX 77099",
+  "writtenZip": "77099",
+  "census": {
+   "matched": "10651 COBLESKILL LN, HOUSTON, TX, 77099",
+   "zip": "77099"
+  },
+  "tried": 1
+ },
+ "77204": {
+  "zip": "77204",
+  "city": "Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "4451 Cougar Pl, Houston, TX 77204",
+  "writtenZip": "77204",
+  "census": {
+   "matched": "4451 COUGAR PL, HOUSTON, TX, 77204",
+   "zip": "77204"
+  },
+  "tried": 1
+ },
+ "77301": {
+  "zip": "77301",
+  "city": "Conroe",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "3051 Ave M Exd, Conroe, TX 77301",
+  "writtenZip": "77301",
+  "census": {
+   "matched": "3051 AVE M EXD, CONROE, TX, 77301",
+   "zip": "77301"
+  },
+  "tried": 1
+ },
+ "77302": {
+  "zip": "77302",
+  "city": "Conroe",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "16350 Lone Star Ranch Rd, Conroe, TX 77302",
+  "writtenZip": "77302",
+  "census": {
+   "matched": "16350 LONE STAR RANCH RD, CONROE, TX, 77302",
+   "zip": "77302"
+  },
+  "tried": 1
+ },
+ "77303": {
+  "zip": "77303",
+  "city": "Conroe",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "11401 Royal Forest Dr, Conroe, TX 77303",
+  "writtenZip": "77303",
+  "census": {
+   "matched": "11401 ROYAL FOREST DR, CONROE, TX, 77303",
+   "zip": "77303"
+  },
+  "tried": 1
+ },
+ "77304": {
+  "zip": "77304",
+  "city": "Conroe",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "2301 Longwood Dr, Conroe, TX 77304",
+  "writtenZip": "77304",
+  "census": {
+   "matched": "2301 LONGWOOD DR, CONROE, TX, 77304",
+   "zip": "77304"
+  },
+  "tried": 1
+ },
+ "77306": {
+  "zip": "77306",
+  "city": "Conroe",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "11301 Bulldog Ln, Conroe, TX 77306",
+  "writtenZip": "77306",
+  "census": {
+   "matched": "11301 BULLDOG LN, CONROE, TX, 77306",
+   "zip": "77306"
+  },
+  "tried": 1
+ },
+ "77316": {
+  "zip": "77316",
+  "city": "Montgomery",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "7750 Boars Head Pl, Montgomery, TX 77316",
+  "writtenZip": "77316",
+  "census": {
+   "matched": "7750 BOARS HEAD PL, MONTGOMERY, TX, 77316",
+   "zip": "77316"
+  },
+  "tried": 1
+ },
+ "77318": {
+  "zip": "77318",
+  "city": "Willis",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "15156 Paradise Cove Dr, Willis, TX 77318",
+  "writtenZip": "77318",
+  "census": {
+   "matched": "15156 PARADISE COVE DR, WILLIS, TX, 77318",
+   "zip": "77318"
+  },
+  "tried": 1
+ },
+ "77327": {
+  "zip": "77327",
+  "city": "Cleveland",
+  "county": "Liberty",
+  "listed": "out",
+  "address": "351 Gum St, Cleveland, TX 77327",
+  "writtenZip": "77327",
+  "census": {
+   "matched": "351 GUM ST, CLEVELAND, TX, 77327",
+   "zip": "77327"
+  },
+  "tried": 1
+ },
+ "77336": {
+  "zip": "77336",
+  "city": "Huffman",
+  "county": "Harris",
+  "listed": "out",
+  "address": "136 Deer Lake Rd, Huffman, TX 77336",
+  "writtenZip": "77336",
+  "census": {
+   "matched": "136 DEER LAKE RD, HUFFMAN, TX, 77336",
+   "zip": "77336"
+  },
+  "tried": 1
+ },
+ "77338": {
+  "zip": "77338",
+  "city": "Humble",
+  "county": "Harris",
+  "listed": "out",
+  "address": "651 N Ave E, Humble, TX 77338",
+  "writtenZip": "77338",
+  "census": {
+   "matched": "651 N AVE E, HUMBLE, TX, 77338",
+   "zip": "77338"
+  },
+  "tried": 1
+ },
+ "77339": {
+  "zip": "77339",
+  "city": "Kingwood",
+  "county": "Harris",
+  "listed": "out",
+  "address": "51 Links Side Ct, Kingwood, TX 77339",
+  "writtenZip": "77339",
+  "census": {
+   "matched": "51 LINKS SIDE CT, KINGWOOD, TX, 77339",
+   "zip": "77339"
+  },
+  "tried": 1
+ },
+ "77345": {
+  "zip": "77345",
+  "city": "Kingwood",
+  "county": "Harris",
+  "listed": "out",
+  "address": "2825 Kings Crossing Dr, Kingwood, TX 77345",
+  "writtenZip": "77345",
+  "census": {
+   "matched": "2825 KINGS CROSSING DR, KINGWOOD, TX, 77345",
+   "zip": "77345"
+  },
+  "tried": 1
+ },
+ "77346": {
+  "zip": "77346",
+  "city": "Humble",
+  "county": "Harris",
+  "listed": "out",
+  "address": "18050 Keller Forest Ct, Humble, TX 77346",
+  "writtenZip": "77346",
+  "census": {
+   "matched": "18050 KELLER FOREST CT, HUMBLE, TX, 77346",
+   "zip": "77346"
+  },
+  "tried": 1
+ },
+ "77354": {
+  "zip": "77354",
+  "city": "Magnolia",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "27459 Violet Ct, Magnolia, TX 77354",
+  "writtenZip": "77354",
+  "census": {
+   "matched": "27459 VIOLET CT, MAGNOLIA, TX, 77354",
+   "zip": "77354"
+  },
+  "tried": 1
+ },
+ "77355": {
+  "zip": "77355",
+  "city": "Magnolia",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "15951 Pine Creek Way, Magnolia, TX 77355",
+  "writtenZip": "77355",
+  "census": {
+   "matched": "15951 PINE CREEK WAY, MAGNOLIA, TX, 77355",
+   "zip": "77355"
+  },
+  "tried": 1
+ },
+ "77356": {
+  "zip": "77356",
+  "city": "Montgomery",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "50 Singleton Rd, Montgomery, TX 77356",
+  "writtenZip": "77356",
+  "census": {
+   "matched": "50 SINGLETON RD, MONTGOMERY, TX, 77356",
+   "zip": "77356"
+  },
+  "tried": 1
+ },
+ "77357": {
+  "zip": "77357",
+  "city": "New Caney",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "1751 Glenwood Dr, New Caney, TX 77357",
+  "writtenZip": "77357",
+  "census": {
+   "matched": "1751 GLENWOOD DR, NEW CANEY, TX, 77357",
+   "zip": "77357"
+  },
+  "tried": 1
+ },
+ "77362": {
+  "zip": "77362",
+  "city": "Pinehurst",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "34851 Clepperwood Ln, Pinehurst, TX 77362",
+  "writtenZip": "77362",
+  "census": {
+   "matched": "34851 CLEPPERWOOD LN, PINEHURST, TX, 77362",
+   "zip": "77362"
+  },
+  "tried": 1
+ },
+ "77365": {
+  "zip": "77365",
+  "city": "Porter",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "751 Holly Ln, Porter, TX 77365",
+  "writtenZip": "77365",
+  "census": {
+   "matched": "751 HOLLY LN, PORTER, TX, 77365",
+   "zip": "77365"
+  },
+  "tried": 1
+ },
+ "77368": {
+  "zip": "77368",
+  "city": "Romayor",
+  "county": "Liberty",
+  "listed": "out",
+  "address": "416 Beesley Rd, Romayor, TX 77368",
+  "writtenZip": "77368",
+  "census": {
+   "matched": "416 BEESLEY RD, ROMAYOR, TX, 77368",
+   "zip": "77368"
+  },
+  "tried": 1
+ },
+ "77369": {
+  "zip": "77369",
+  "city": "Rye",
+  "county": "Liberty",
+  "listed": "out",
+  "address": "150 Co Rd 2679, Rye, TX 77369",
+  "writtenZip": "77369",
+  "census": {
+   "matched": "150 CO RD 2679, RYE, TX, 77369",
+   "zip": "77369"
+  },
+  "tried": 1
+ },
+ "77372": {
+  "zip": "77372",
+  "city": "Splendora",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "800 Northwood Ln, Splendora, TX 77372",
+  "writtenZip": "77372",
+  "census": {
+   "matched": "800 NORTHWOOD LN, SPLENDORA, TX, 77372",
+   "zip": "77372"
+  },
+  "tried": 1
+ },
+ "77373": {
+  "zip": "77373",
+  "city": "Spring",
+  "county": "Harris",
+  "listed": "out",
+  "address": "26851 Elm St, Spring, TX 77373",
+  "writtenZip": "77373",
+  "census": {
+   "matched": "26851 ELM ST, SPRING, TX, 77373",
+   "zip": "77373"
+  },
+  "tried": 1
+ },
+ "77375": {
+  "zip": "77375",
+  "city": "Tomball",
+  "county": "Harris",
+  "listed": "out",
+  "address": "18116 Lundar Ln, Tomball, TX 77375",
+  "writtenZip": "77375",
+  "census": {
+   "matched": "18116 LUNDAR LN, TOMBALL, TX, 77375",
+   "zip": "77375"
+  },
+  "tried": 1
+ },
+ "77377": {
+  "zip": "77377",
+  "city": "Tomball",
+  "county": "Harris",
+  "listed": "out",
+  "address": "16753 Avenfield Rd, Tomball, TX 77377",
+  "writtenZip": "77377",
+  "census": {
+   "matched": "16753 AVENFIELD RD, TOMBALL, TX, 77377",
+   "zip": "77377"
+  },
+  "tried": 1
+ },
+ "77379": {
+  "zip": "77379",
+  "city": "Spring",
+  "county": "Harris",
+  "listed": "out",
+  "address": "8261 Hidden Trail Ln, Spring, TX 77379",
+  "writtenZip": "77379",
+  "census": {
+   "matched": "8261 HIDDEN TRAIL LN, SPRING, TX, 77379",
+   "zip": "77379"
+  },
+  "tried": 1
+ },
+ "77380": {
+  "zip": "77380",
+  "city": "Spring",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "51 Bush Oak Ln, Spring, TX 77380",
+  "writtenZip": "77380",
+  "census": {
+   "matched": "51 BUSH OAK LN, SPRING, TX, 77380",
+   "zip": "77380"
+  },
+  "tried": 2
+ },
+ "77381": {
+  "zip": "77381",
+  "city": "Spring",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "8 Piper Trce, Spring, TX 77381",
+  "writtenZip": "77381",
+  "census": {
+   "matched": "8 PIPER TRCE, SPRING, TX, 77381",
+   "zip": "77381"
+  },
+  "tried": 2
+ },
+ "77382": {
+  "zip": "77382",
+  "city": "Spring",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "10 Frontenac Way, Spring, TX 77382",
+  "writtenZip": "77382",
+  "census": {
+   "matched": "10 FRONTENAC WAY, SPRING, TX, 77382",
+   "zip": "77382"
+  },
+  "tried": 2
+ },
+ "77384": {
+  "zip": "77384",
+  "city": "Conroe",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "4 E Windsor Hills Cir, Conroe, TX 77384",
+  "writtenZip": "77384",
+  "census": {
+   "matched": "4 E WINDSOR HILLS CIR, CONROE, TX, 77384",
+   "zip": "77384"
+  },
+  "tried": 1
+ },
+ "77385": {
+  "zip": "77385",
+  "city": "Conroe",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "20 S Rambling Ridge Pl, Conroe, TX 77385",
+  "writtenZip": "77385",
+  "census": {
+   "matched": "20 S RAMBLING RIDGE PL, CONROE, TX, 77385",
+   "zip": "77385"
+  },
+  "tried": 1
+ },
+ "77386": {
+  "zip": "77386",
+  "city": "Spring",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "30459 Arborg Dr, Spring, TX 77386",
+  "writtenZip": "77386",
+  "census": {
+   "matched": "30459 ARBORG DR, SPRING, TX, 77386",
+   "zip": "77386"
+  },
+  "tried": 1
+ },
+ "77388": {
+  "zip": "77388",
+  "city": "Spring",
+  "county": "Harris",
+  "listed": "out",
+  "address": "3407 Lockgate Dr, Spring, TX 77388",
+  "writtenZip": "77388",
+  "census": {
+   "matched": "3407 LOCKGATE DR, SPRING, TX, 77388",
+   "zip": "77388"
+  },
+  "tried": 1
+ },
+ "77389": {
+  "zip": "77389",
+  "city": "Spring",
+  "county": "Harris",
+  "listed": "out",
+  "address": "7751 Malac Rd, Spring, TX 77389",
+  "writtenZip": "77389",
+  "census": {
+   "matched": "7751 MALAC RD, SPRING, TX, 77389",
+   "zip": "77389"
+  },
+  "tried": 1
+ },
+ "77396": {
+  "zip": "77396",
+  "city": "Humble",
+  "county": "Harris",
+  "listed": "out",
+  "address": "4051 Wells Mark Dr, Humble, TX 77396",
+  "writtenZip": "77396",
+  "census": {
+   "matched": "4051 WELLS MARK DR, HUMBLE, TX, 77396",
+   "zip": "77396"
+  },
+  "tried": 1
+ },
+ "77401": {
+  "zip": "77401",
+  "city": "Bellaire",
+  "county": "Harris",
+  "listed": "in",
+  "address": "150 Bellaire Ct, Bellaire, TX 77401",
+  "writtenZip": "77401",
+  "census": {
+   "matched": "150 BELLAIRE CT, BELLAIRE, TX, 77401",
+   "zip": "77401"
+  },
+  "tried": 1
+ },
+ "77406": {
+  "zip": "77406",
+  "city": "Richmond",
+  "county": "Fort Bend",
+  "listed": "in",
+  "address": "1712 Brazoswood Pl, Richmond, TX 77406",
+  "writtenZip": "77406",
+  "census": {
+   "matched": "1712 BRAZOSWOOD PL, RICHMOND, TX, 77406",
+   "zip": "77406"
+  },
+  "tried": 1
+ },
+ "77407": {
+  "zip": "77407",
+  "city": "Richmond",
+  "county": "Fort Bend",
+  "listed": "in",
+  "address": "20851 W Bellfort Ave, Richmond, TX 77407",
+  "writtenZip": "77407",
+  "census": {
+   "matched": "20851 W BELLFORT AVE, RICHMOND, TX, 77407",
+   "zip": "77407"
+  },
+  "tried": 1
+ },
+ "77417": {
+  "zip": "77417",
+  "city": "Beasley",
+  "county": "Fort Bend",
+  "listed": "out",
+  "address": "3051 W Tavener Rd, Beasley, TX 77417",
+  "writtenZip": "77417",
+  "census": {
+   "matched": "3051 W TAVENER RD, BEASLEY, TX, 77417",
+   "zip": "77417"
+  },
+  "tried": 1
+ },
+ "77418": {
+  "zip": "77418",
+  "city": "Bellville",
+  "county": "Austin",
+  "listed": "out",
+  "address": "6201 Coshatte Rd, Bellville, TX 77418",
+  "writtenZip": "77418",
+  "census": {
+   "matched": "6201 COSHATTE RD, BELLVILLE, TX, 77418",
+   "zip": "77418"
+  },
+  "tried": 1
+ },
+ "77422": {
+  "zip": "77422",
+  "city": "Brazoria",
+  "county": "Brazoria",
+  "listed": "out",
+  "address": "151 Co Rd 354, Brazoria, TX 77422",
+  "writtenZip": "77422",
+  "census": {
+   "matched": "151 CO RD 354, BRAZORIA, TX, 77422",
+   "zip": "77422"
+  },
+  "tried": 1
+ },
+ "77423": {
+  "zip": "77423",
+  "city": "Brookshire",
+  "county": "Waller",
+  "listed": "out",
+  "address": "35350 Hunt Rd, Brookshire, TX 77423",
+  "writtenZip": "77423",
+  "census": {
+   "matched": "35350 HUNT RD, BROOKSHIRE, TX, 77423",
+   "zip": "77423"
+  },
+  "tried": 1
+ },
+ "77429": {
+  "zip": "77429",
+  "city": "Cypress",
+  "county": "Harris",
+  "listed": "in",
+  "address": "13702 Springmint Dr, Cypress, TX 77429",
+  "writtenZip": "77429",
+  "census": {
+   "matched": "13702 SPRINGMINT DR, CYPRESS, TX, 77429",
+   "zip": "77429"
+  },
+  "tried": 1
+ },
+ "77430": {
+  "zip": "77430",
+  "city": "Damon",
+  "county": "Brazoria",
+  "listed": "out",
+  "address": "1450 Co Rd 643, Damon, TX 77430",
+  "writtenZip": "77430",
+  "census": {
+   "matched": "1450 CO RD 643, DAMON, TX, 77430",
+   "zip": "77430"
+  },
+  "tried": 1
+ },
+ "77431": {
+  "zip": "77431",
+  "city": "Danciger",
+  "county": "Brazoria",
+  "listed": "out",
+  "address": "850 Sawmill Rd, Danciger, TX 77431",
+  "writtenZip": "77431",
+  "census": {
+   "matched": "850 SAWMILL RD, DANCIGER, TX, 77431",
+   "zip": "77431"
+  },
+  "tried": 1
+ },
+ "77433": {
+  "zip": "77433",
+  "city": "Cypress",
+  "county": "Harris",
+  "listed": "in",
+  "address": "9097 Barker Cypress Rd, Cypress, TX 77433",
+  "writtenZip": "77433",
+  "census": {
+   "matched": "9097 BARKER CYPRESS RD, CYPRESS, TX, 77433",
+   "zip": "77433"
+  },
+  "tried": 1
+ },
+ "77441": {
+  "zip": "77441",
+  "city": "Fulshear",
+  "county": "Fort Bend",
+  "listed": "out",
+  "address": "7051 Hunt Ln, Fulshear, TX 77441",
+  "writtenZip": "77441",
+  "census": {
+   "matched": "7051 HUNT LN, FULSHEAR, TX, 77441",
+   "zip": "77441"
+  },
+  "tried": 1
+ },
+ "77444": {
+  "zip": "77444",
+  "city": "Guy",
+  "county": "Brazoria",
+  "listed": "out",
+  "address": "151 Co Rd 522, Guy, TX 77444",
+  "writtenZip": "77444",
+  "census": {
+   "matched": "151 CO RD 522, GUY, TX, 77444",
+   "zip": "77444"
+  },
+  "tried": 1
+ },
+ "77445": {
+  "zip": "77445",
+  "city": "Hempstead",
+  "county": "Waller",
+  "listed": "out",
+  "address": "25151 Jones Rd, Hempstead, TX 77445",
+  "writtenZip": "77445",
+  "census": {
+   "matched": "25151 JONES RD, HEMPSTEAD, TX, 77445",
+   "zip": "77445"
+  },
+  "tried": 1
+ },
+ "77446": {
+  "zip": "77446",
+  "city": "Prairie View",
+  "county": "Waller",
+  "listed": "out",
+  "address": "151 Bledsoe St, Prairie View, TX 77446",
+  "writtenZip": "77446",
+  "census": {
+   "matched": "151 BLEDSOE ST, PRAIRIE VIEW, TX, 77446",
+   "zip": "77446"
+  },
+  "tried": 2
+ },
+ "77447": {
+  "zip": "77447",
+  "city": "Hockley",
+  "county": "Harris",
+  "listed": "out",
+  "address": "16901 Westgreen Spr, Hockley, TX 77447",
+  "writtenZip": "77447",
+  "census": {
+   "matched": "16901 WESTGREEN SPR, HOCKLEY, TX, 77447",
+   "zip": "77447"
+  },
+  "tried": 1
+ },
+ "77449": {
+  "zip": "77449",
+  "city": "Katy",
+  "county": "Harris",
+  "listed": "in",
+  "address": "3251 S Mason Rd, Katy, TX 77449",
+  "writtenZip": "77449",
+  "census": {
+   "matched": "3251 S MASON RD, KATY, TX, 77449",
+   "zip": "77449"
+  },
+  "tried": 1
+ },
+ "77450": {
+  "zip": "77450",
+  "city": "Katy",
+  "county": "Harris",
+  "listed": "in",
+  "address": "22051 Shallow Creek Ln, Katy, TX 77450",
+  "writtenZip": "77450",
+  "census": {
+   "matched": "22051 SHALLOW CREEK LN, KATY, TX, 77450",
+   "zip": "77450"
+  },
+  "tried": 1
+ },
+ "77451": {
+  "zip": "77451",
+  "city": "Kendleton",
+  "county": "Fort Bend",
+  "listed": "out",
+  "address": "13050 Braxton Rd, Kendleton, TX 77451",
+  "writtenZip": "77451",
+  "census": {
+   "matched": "13050 BRAXTON RD, KENDLETON, TX, 77451",
+   "zip": "77451"
+  },
+  "tried": 1
+ },
+ "77459": {
+  "zip": "77459",
+  "city": "Missouri City",
+  "county": "Fort Bend",
+  "listed": "in",
+  "address": "6471 Misty Creek Dr, Missouri City, TX 77459",
+  "writtenZip": "77459",
+  "census": {
+   "matched": "6471 MISTY CREEK DR, MISSOURI CITY, TX, 77459",
+   "zip": "77459"
+  },
+  "tried": 1
+ },
+ "77461": {
+  "zip": "77461",
+  "city": "Needville",
+  "county": "Fort Bend",
+  "listed": "out",
+  "address": "4856 Gerken Rd, Needville, TX 77461",
+  "writtenZip": "77461",
+  "census": {
+   "matched": "4856 GERKEN RD, NEEDVILLE, TX, 77461",
+   "zip": "77461"
+  },
+  "tried": 1
+ },
+ "77464": {
+  "zip": "77464",
+  "city": "Orchard",
+  "county": "Fort Bend",
+  "listed": "out",
+  "address": "651 Sabine St, Orchard, TX 77464",
+  "writtenZip": "77464",
+  "census": {
+   "matched": "651 SABINE ST, ORCHARD, TX, 77464",
+   "zip": "77464"
+  },
+  "tried": 1
+ },
+ "77466": {
+  "zip": "77466",
+  "city": "Pattison",
+  "county": "Waller",
+  "listed": "out",
+  "address": "3751 6th St, Pattison, TX 77466",
+  "writtenZip": "77466",
+  "census": {
+   "matched": "3751 6TH ST, PATTISON, TX, 77466",
+   "zip": "77466"
+  },
+  "tried": 1
+ },
+ "77469": {
+  "zip": "77469",
+  "city": "Richmond",
+  "county": "Fort Bend",
+  "listed": "in",
+  "address": "2850 Calvin Rd, Richmond, TX 77469",
+  "writtenZip": "77469",
+  "census": {
+   "matched": "2850 CALVIN RD, RICHMOND, TX, 77469",
+   "zip": "77469"
+  },
+  "tried": 1
+ },
+ "77471": {
+  "zip": "77471",
+  "city": "Rosenberg",
+  "county": "Fort Bend",
+  "listed": "in",
+  "address": "3593 Band Rd, Rosenberg, TX 77471",
+  "writtenZip": "77471",
+  "census": {
+   "matched": "3593 BAND RD, ROSENBERG, TX, 77471",
+   "zip": "77471"
+  },
+  "tried": 1
+ },
+ "77473": {
+  "zip": "77473",
+  "city": "San Felipe",
+  "county": "Austin",
+  "listed": "out",
+  "address": "4851 Guadalupe St, San Felipe, TX 77473",
+  "writtenZip": "77473",
+  "census": {
+   "matched": "4851 GUADALUPE ST, SAN FELIPE, TX, 77473",
+   "zip": "77473"
+  },
+  "tried": 1
+ },
+ "77474": {
+  "zip": "77474",
+  "city": "Sealy",
+  "county": "Austin",
+  "listed": "out",
+  "address": "200 Frazer Rd, Sealy, TX 77474",
+  "writtenZip": "77474",
+  "census": {
+   "matched": "200 FRAZER RD, SEALY, TX, 77474",
+   "zip": "77474"
+  },
+  "tried": 1
+ },
+ "77476": {
+  "zip": "77476",
+  "city": "Simonton",
+  "county": "Fort Bend",
+  "listed": "out",
+  "address": "9156 Stansberry Rd, Simonton, TX 77476",
+  "writtenZip": "77476",
+  "census": {
+   "matched": "9156 STANSBERRY RD, SIMONTON, TX, 77476",
+   "zip": "77476"
+  },
+  "tried": 1
+ },
+ "77477": {
+  "zip": "77477",
+  "city": "Stafford",
+  "county": "Fort Bend",
+  "listed": "in",
+  "address": "13451 Naples Cir, Stafford, TX 77477",
+  "writtenZip": "77477",
+  "census": {
+   "matched": "13451 NAPLES CIR, STAFFORD, TX, 77477",
+   "zip": "77477"
+  },
+  "tried": 1
+ },
+ "77478": {
+  "zip": "77478",
+  "city": "Sugar Land",
+  "county": "Fort Bend",
+  "listed": "in",
+  "address": "5750 Roth Rd, Sugar Land, TX 77478",
+  "writtenZip": "77478",
+  "census": {
+   "matched": "5750 ROTH RD, SUGAR LAND, TX, 77478",
+   "zip": "77478"
+  },
+  "tried": 1
+ },
+ "77479": {
+  "zip": "77479",
+  "city": "Sugar Land",
+  "county": "Fort Bend",
+  "listed": "in",
+  "address": "2351 Thistlerock Ln, Sugar Land, TX 77479",
+  "writtenZip": "77479",
+  "census": {
+   "matched": "2351 THISTLEROCK LN, SUGAR LAND, TX, 77479",
+   "zip": "77479"
+  },
+  "tried": 1
+ },
+ "77480": {
+  "zip": "77480",
+  "city": "Sweeny",
+  "county": "Brazoria",
+  "listed": "out",
+  "address": "9951 Co Rd 321, Sweeny, TX 77480",
+  "writtenZip": "77480",
+  "census": {
+   "matched": "9951 CO RD 321, SWEENY, TX, 77480",
+   "zip": "77480"
+  },
+  "tried": 1
+ },
+ "77481": {
+  "zip": "77481",
+  "city": "Thompsons",
+  "county": "Fort Bend",
+  "listed": "in",
+  "address": "400 Oilfield Rd, Thompsons, TX 77481",
+  "writtenZip": "77481",
+  "census": {
+   "matched": "400 OILFIELD RD, THOMPSONS, TX, 77481",
+   "zip": "77481"
+  },
+  "tried": 1
+ },
+ "77484": {
+  "zip": "77484",
+  "city": "Waller",
+  "county": "Waller",
+  "listed": "out",
+  "address": "31200 Waller Tomball Rd, Waller, TX 77484",
+  "writtenZip": "77484",
+  "census": {
+   "matched": "31200 WALLER TOMBALL RD, WALLER, TX, 77484",
+   "zip": "77484"
+  },
+  "tried": 1
+ },
+ "77485": {
+  "zip": "77485",
+  "city": "Wallis",
+  "county": "Austin",
+  "listed": "out",
+  "address": "7051 Westfront, Wallis, TX 77485",
+  "writtenZip": "77485",
+  "census": {
+   "matched": "7051 WESTFRONT, WALLIS, TX, 77485",
+   "zip": "77485"
+  },
+  "tried": 1
+ },
+ "77486": {
+  "zip": "77486",
+  "city": "West Columbia",
+  "county": "Brazoria",
+  "listed": "out",
+  "address": "794 Co Rd 705, West Columbia, TX 77486",
+  "writtenZip": "77486",
+  "census": {
+   "matched": "794 CO RD 705, WEST COLUMBIA, TX, 77486",
+   "zip": "77486"
+  },
+  "tried": 1
+ },
+ "77489": {
+  "zip": "77489",
+  "city": "Missouri City",
+  "county": "Fort Bend",
+  "listed": "in",
+  "address": "1550 Cartwright Rd, Missouri City, TX 77489",
+  "writtenZip": "77489",
+  "census": {
+   "matched": "1550 CARTWRIGHT RD, MISSOURI CITY, TX, 77489",
+   "zip": "77489"
+  },
+  "tried": 1
+ },
+ "77493": {
+  "zip": "77493",
+  "city": "Katy",
+  "county": "Harris",
+  "listed": "in",
+  "address": "851 Dollins St, Katy, TX 77493",
+  "writtenZip": "77493",
+  "census": {
+   "matched": "851 DOLLINS ST, KATY, TX, 77493",
+   "zip": "77493"
+  },
+  "tried": 1
+ },
+ "77494": {
+  "zip": "77494",
+  "city": "Katy",
+  "county": "Fort Bend",
+  "listed": "in",
+  "address": "669 Danover St, Katy, TX 77494",
+  "writtenZip": "77494",
+  "census": {
+   "matched": "669 DANOVER ST, KATY, TX, 77494",
+   "zip": "77494"
+  },
+  "tried": 1
+ },
+ "77498": {
+  "zip": "77498",
+  "city": "Sugar Land",
+  "county": "Fort Bend",
+  "listed": "in",
+  "address": "10779 Fletcher Bridge Ln, Sugar Land, TX 77498",
+  "writtenZip": "77498",
+  "census": {
+   "matched": "10779 FLETCHER BRIDGE LN, SUGAR LAND, TX, 77498",
+   "zip": "77498"
+  },
+  "tried": 1
+ },
+ "77502": {
+  "zip": "77502",
+  "city": "Pasadena",
+  "county": "Harris",
+  "listed": "in",
+  "address": "2505 South St, Pasadena, TX 77502",
+  "writtenZip": "77502",
+  "census": {
+   "matched": "2505 SOUTH ST, PASADENA, TX, 77502",
+   "zip": "77502"
+  },
+  "tried": 1
+ },
+ "77503": {
+  "zip": "77503",
+  "city": "Pasadena",
+  "county": "Harris",
+  "listed": "in",
+  "address": "3001 Oleander Dr, Pasadena, TX 77503",
+  "writtenZip": "77503",
+  "census": {
+   "matched": "3001 OLEANDER DR, PASADENA, TX, 77503",
+   "zip": "77503"
+  },
+  "tried": 1
+ },
+ "77504": {
+  "zip": "77504",
+  "city": "Pasadena",
+  "county": "Harris",
+  "listed": "in",
+  "address": "4650 Santiago Ct, Pasadena, TX 77504",
+  "writtenZip": "77504",
+  "census": {
+   "matched": "4650 SANTIAGO CT, PASADENA, TX, 77504",
+   "zip": "77504"
+  },
+  "tried": 1
+ },
+ "77505": {
+  "zip": "77505",
+  "city": "Pasadena",
+  "county": "Harris",
+  "listed": "in",
+  "address": "5651 Spencer Hwy, Pasadena, TX 77505",
+  "writtenZip": "77505",
+  "census": {
+   "matched": "5651 SPENCER HWY, PASADENA, TX, 77505",
+   "zip": "77505"
+  },
+  "tried": 1
+ },
+ "77506": {
+  "zip": "77506",
+  "city": "Pasadena",
+  "county": "Harris",
+  "listed": "in",
+  "address": "1350 Lee Ave, Pasadena, TX 77506",
+  "writtenZip": "77506",
+  "census": {
+   "matched": "1350 LEE AVE, PASADENA, TX, 77506",
+   "zip": "77506"
+  },
+  "tried": 1
+ },
+ "77507": {
+  "zip": "77507",
+  "city": "Pasadena",
+  "county": "Harris",
+  "listed": "out",
+  "address": "12200 Port Rd, Pasadena, TX 77507",
+  "writtenZip": "77507",
+  "census": {
+   "matched": "12200 PORT RD, PASADENA, TX, 77507",
+   "zip": "77507"
+  },
+  "tried": 1
+ },
+ "77510": {
+  "zip": "77510",
+  "city": "Santa Fe",
+  "county": "Galveston",
+  "listed": "out",
+  "address": "10851 Landrum Rd, Santa Fe, TX 77510",
+  "writtenZip": "77510",
+  "census": {
+   "matched": "10851 LANDRUM RD, SANTA FE, TX, 77510",
+   "zip": "77510"
+  },
+  "tried": 1
+ },
+ "77511": {
+  "zip": "77511",
+  "city": "Alvin",
+  "county": "Brazoria",
+  "listed": "out",
+  "address": "1951 Kings Ln, Alvin, TX 77511",
+  "writtenZip": "77511",
+  "census": {
+   "matched": "1951 KINGS LN, ALVIN, TX, 77511",
+   "zip": "77511"
+  },
+  "tried": 1
+ },
+ "77514": {
+  "zip": "77514",
+  "city": "Anahuac",
+  "county": "Chambers",
+  "listed": "out",
+  "address": "150 Myrtis Ave, Anahuac, TX 77514",
+  "writtenZip": "77514",
+  "census": {
+   "matched": "150 MYRTIS AVE, ANAHUAC, TX, 77514",
+   "zip": "77514"
+  },
+  "tried": 1
+ },
+ "77515": {
+  "zip": "77515",
+  "city": "Angleton",
+  "county": "Brazoria",
+  "listed": "out",
+  "address": "422 Rancho Chico Trl, Angleton, TX 77515",
+  "writtenZip": "77515",
+  "census": {
+   "matched": "422 RANCHO CHICO TRL, ANGLETON, TX, 77515",
+   "zip": "77515"
+  },
+  "tried": 1
+ },
+ "77517": {
+  "zip": "77517",
+  "city": "Santa Fe",
+  "county": "Galveston",
+  "listed": "out",
+  "address": "7655 Pearson Rd, Santa Fe, TX 77517",
+  "writtenZip": "77517",
+  "census": {
+   "matched": "7655 PEARSON RD, SANTA FE, TX, 77517",
+   "zip": "77517"
+  },
+  "tried": 1
+ },
+ "77518": {
+  "zip": "77518",
+  "city": "Bacliff",
+  "county": "Galveston",
+  "listed": "out",
+  "address": "3657 Walsh St, Bacliff, TX 77518",
+  "writtenZip": "77518",
+  "census": {
+   "matched": "3657 WALSH ST, BACLIFF, TX, 77518",
+   "zip": "77518"
+  },
+  "tried": 1
+ },
+ "77520": {
+  "zip": "77520",
+  "city": "Baytown",
+  "county": "Harris",
+  "listed": "out",
+  "address": "1892 S FM 565 Rd, Baytown, TX 77520",
+  "writtenZip": "77520",
+  "census": {
+   "matched": "1892 S FM 565 RD, BAYTOWN, TX, 77520",
+   "zip": "77520"
+  },
+  "tried": 1
+ },
+ "77521": {
+  "zip": "77521",
+  "city": "Baytown",
+  "county": "Harris",
+  "listed": "out",
+  "address": "10150 El Chaco St, Baytown, TX 77521",
+  "writtenZip": "77521",
+  "census": {
+   "matched": "10150 EL CHACO ST, BAYTOWN, TX, 77521",
+   "zip": "77521"
+  },
+  "tried": 1
+ },
+ "77523": {
+  "zip": "77523",
+  "city": "Baytown",
+  "county": "Chambers",
+  "listed": "out",
+  "address": "5150 Bayside Dr, Baytown, TX 77523",
+  "writtenZip": "77523",
+  "census": {
+   "matched": "5150 BAYSIDE DR, BAYTOWN, TX, 77523",
+   "zip": "77523"
+  },
+  "tried": 1
+ },
+ "77530": {
+  "zip": "77530",
+  "city": "Channelview",
+  "county": "Harris",
+  "listed": "out",
+  "address": "16161 Palm St, Channelview, TX 77530",
+  "writtenZip": "77530",
+  "census": {
+   "matched": "16161 PALM ST, CHANNELVIEW, TX, 77530",
+   "zip": "77530"
+  },
+  "tried": 1
+ },
+ "77531": {
+  "zip": "77531",
+  "city": "Clute",
+  "county": "Brazoria",
+  "listed": "out",
+  "address": "150 Liberty St, Clute, TX 77531",
+  "writtenZip": "77531",
+  "census": {
+   "matched": "150 LIBERTY ST, CLUTE, TX, 77531",
+   "zip": "77531"
+  },
+  "tried": 1
+ },
+ "77532": {
+  "zip": "77532",
+  "city": "Crosby",
+  "county": "Harris",
+  "listed": "out",
+  "address": "354 Kingsport St, Crosby, TX 77532",
+  "writtenZip": "77532",
+  "census": {
+   "matched": "354 KINGSPORT ST, CROSBY, TX, 77532",
+   "zip": "77532"
+  },
+  "tried": 2
+ },
+ "77533": {
+  "zip": "77533",
+  "city": "Daisetta",
+  "county": "Liberty",
+  "listed": "out",
+  "address": "550 Bobcat Ln, Daisetta, TX 77533",
+  "writtenZip": "77533",
+  "census": {
+   "matched": "550 BOBCAT LN, DAISETTA, TX, 77533",
+   "zip": "77533"
+  },
+  "tried": 1
+ },
+ "77534": {
+  "zip": "77534",
+  "city": "Danbury",
+  "county": "Brazoria",
+  "listed": "out",
+  "address": "2751 Co Rd 33, Danbury, TX 77534",
+  "writtenZip": "77534",
+  "census": {
+   "matched": "2751 CO RD 33, DANBURY, TX, 77534",
+   "zip": "77534"
+  },
+  "tried": 1
+ },
+ "77535": {
+  "zip": "77535",
+  "city": "Dayton",
+  "county": "Liberty",
+  "listed": "out",
+  "address": "13201 Shady Ln, Dayton, TX 77535",
+  "writtenZip": "77535",
+  "census": {
+   "matched": "13201 SHADY LN, DAYTON, TX, 77535",
+   "zip": "77535"
+  },
+  "tried": 1
+ },
+ "77536": {
+  "zip": "77536",
+  "city": "Deer Park",
+  "county": "Harris",
+  "listed": "out",
+  "address": "3750 Center St, Deer Park, TX 77536",
+  "writtenZip": "77536",
+  "census": {
+   "matched": "3750 CENTER ST, DEER PARK, TX, 77536",
+   "zip": "77536"
+  },
+  "tried": 1
+ },
+ "77538": {
+  "zip": "77538",
+  "city": "Devers",
+  "county": "Liberty",
+  "listed": "out",
+  "address": "351 Gibbs St, Devers, TX 77538",
+  "writtenZip": "77538",
+  "census": {
+   "matched": "351 GIBBS ST, DEVERS, TX, 77538",
+   "zip": "77538"
+  },
+  "tried": 1
+ },
+ "77539": {
+  "zip": "77539",
+  "city": "Dickinson",
+  "county": "Galveston",
+  "listed": "out",
+  "address": "824 20th St, Dickinson, TX 77539",
+  "writtenZip": "77539",
+  "census": {
+   "matched": "824 20TH ST, DICKINSON, TX, 77539",
+   "zip": "77539"
+  },
+  "tried": 1
+ },
+ "77541": {
+  "zip": "77541",
+  "city": "Freeport",
+  "county": "Brazoria",
+  "listed": "out",
+  "address": "251 Cotton St, Freeport, TX 77541",
+  "writtenZip": "77541",
+  "census": {
+   "matched": "251 COTTON ST, FREEPORT, TX, 77541",
+   "zip": "77541"
+  },
+  "tried": 1
+ },
+ "77545": {
+  "zip": "77545",
+  "city": "Fresno",
+  "county": "Fort Bend",
+  "listed": "in",
+  "address": "4150 E Dallas Rd, Fresno, TX 77545",
+  "writtenZip": "77545",
+  "census": {
+   "matched": "4150 E DALLAS RD, FRESNO, TX, 77545",
+   "zip": "77545"
+  },
+  "tried": 1
+ },
+ "77546": {
+  "zip": "77546",
+  "city": "Friendswood",
+  "county": "Galveston",
+  "listed": "out",
+  "address": "1822 Westfield Ln, Friendswood, TX 77546",
+  "writtenZip": "77546",
+  "census": {
+   "matched": "1822 WESTFIELD LN, FRIENDSWOOD, TX, 77546",
+   "zip": "77546"
+  },
+  "tried": 1
+ },
+ "77547": {
+  "zip": "77547",
+  "city": "Galena Park",
+  "county": "Harris",
+  "listed": "in",
+  "address": "450 Sinclair St, Galena Park, TX 77547",
+  "writtenZip": "77547",
+  "census": {
+   "matched": "450 SINCLAIR ST, GALENA PARK, TX, 77547",
+   "zip": "77547"
+  },
+  "tried": 1
+ },
+ "77550": {
+  "zip": "77550",
+  "city": "Galveston",
+  "county": "Galveston",
+  "listed": "out",
+  "address": "450 44th St, Galveston, TX 77550",
+  "writtenZip": "77550",
+  "census": {
+   "matched": "450 44TH ST, GALVESTON, TX, 77550",
+   "zip": "77550"
+  },
+  "tried": 1
+ },
+ "77551": {
+  "zip": "77551",
+  "city": "Galveston",
+  "county": "Galveston",
+  "listed": "out",
+  "address": "8007 Beluche Dr, Galveston, TX 77551",
+  "writtenZip": "77551",
+  "census": {
+   "matched": "8007 BELUCHE DR, GALVESTON, TX, 77551",
+   "zip": "77551"
+  },
+  "tried": 1
+ },
+ "77554": {
+  "zip": "77554",
+  "city": "Galveston",
+  "county": "Galveston",
+  "listed": "out",
+  "address": "3951 El Lago, Galveston, TX 77554",
+  "writtenZip": "77554",
+  "census": {
+   "matched": "3951 EL LAGO, GALVESTON, TX, 77554",
+   "zip": "77554"
+  },
+  "tried": 1
+ },
+ "77555": {
+  "zip": "77555",
+  "city": "Galveston",
+  "county": "Galveston",
+  "listed": "out",
+  "address": null,
+  "why": "no Census match in 2 tries",
+  "tried": 2
+ },
+ "77560": {
+  "zip": "77560",
+  "city": "Hankamer",
+  "county": "Chambers",
+  "listed": "out",
+  "address": "350 Abshire Rd, Hankamer, TX 77560",
+  "writtenZip": "77560",
+  "census": {
+   "matched": "350 ABSHIRE RD, HANKAMER, TX, 77560",
+   "zip": "77560"
+  },
+  "tried": 1
+ },
+ "77561": {
+  "zip": "77561",
+  "city": "Hardin",
+  "county": "Liberty",
+  "listed": "out",
+  "address": "651 Co Rd 2003 S, Hardin, TX 77561",
+  "writtenZip": "77561",
+  "census": {
+   "matched": "651 CO RD 2003 S, HARDIN, TX, 77561",
+   "zip": "77561"
+  },
+  "tried": 1
+ },
+ "77562": {
+  "zip": "77562",
+  "city": "Highlands",
+  "county": "Harris",
+  "listed": "out",
+  "address": "150 W Canal Rd, Highlands, TX 77562",
+  "writtenZip": "77562",
+  "census": {
+   "matched": "150 W CANAL RD, HIGHLANDS, TX, 77562",
+   "zip": "77562"
+  },
+  "tried": 1
+ },
+ "77563": {
+  "zip": "77563",
+  "city": "Hitchcock",
+  "county": "Galveston",
+  "listed": "out",
+  "address": "7619 Center St, Hitchcock, TX 77563",
+  "writtenZip": "77563",
+  "census": {
+   "matched": "7619 CENTER ST, HITCHCOCK, TX, 77563",
+   "zip": "77563"
+  },
+  "tried": 1
+ },
+ "77564": {
+  "zip": "77564",
+  "city": "Hull",
+  "county": "Liberty",
+  "listed": "out",
+  "address": "4351 Cr 2058, Hull, TX 77564",
+  "writtenZip": "77564",
+  "census": {
+   "matched": "4351 CR 2058, HULL, TX, 77564",
+   "zip": "77564"
+  },
+  "tried": 1
+ },
+ "77565": {
+  "zip": "77565",
+  "city": "Kemah",
+  "county": "Galveston",
+  "listed": "out",
+  "address": "150 Narcissus Rd, Kemah, TX 77565",
+  "writtenZip": "77565",
+  "census": {
+   "matched": "150 NARCISSUS RD, KEMAH, TX, 77565",
+   "zip": "77565"
+  },
+  "tried": 2
+ },
+ "77566": {
+  "zip": "77566",
+  "city": "Lake Jackson",
+  "county": "Brazoria",
+  "listed": "out",
+  "address": "150 Spanish Oak Dr, Lake Jackson, TX 77566",
+  "writtenZip": "77566",
+  "census": {
+   "matched": "150 SPANISH OAK DR, LAKE JACKSON, TX, 77566",
+   "zip": "77566"
+  },
+  "tried": 1
+ },
+ "77568": {
+  "zip": "77568",
+  "city": "La Marque",
+  "county": "Galveston",
+  "listed": "out",
+  "address": "851 1st St, La Marque, TX 77568",
+  "writtenZip": "77568",
+  "census": {
+   "matched": "851 1ST ST, LA MARQUE, TX, 77568",
+   "zip": "77568"
+  },
+  "tried": 1
+ },
+ "77571": {
+  "zip": "77571",
+  "city": "La Porte",
+  "county": "Harris",
+  "listed": "out",
+  "address": "8702 Spencer Hwy, La Porte, TX 77571",
+  "writtenZip": "77571",
+  "census": {
+   "matched": "8702 SPENCER HWY, LA PORTE, TX, 77571",
+   "zip": "77571"
+  },
+  "tried": 1
+ },
+ "77573": {
+  "zip": "77573",
+  "city": "League City",
+  "county": "Galveston",
+  "listed": "out",
+  "address": "166 Sea Mist Dr, League City, TX 77573",
+  "writtenZip": "77573",
+  "census": {
+   "matched": "166 SEA MIST DR, LEAGUE CITY, TX, 77573",
+   "zip": "77573"
+  },
+  "tried": 1
+ },
+ "77575": {
+  "zip": "77575",
+  "city": "Liberty",
+  "county": "Liberty",
+  "listed": "out",
+  "address": "1106 Lake Charlotte Rd, Liberty, TX 77575",
+  "writtenZip": "77575",
+  "census": {
+   "matched": "1106 LAKE CHARLOTTE RD, LIBERTY, TX, 77575",
+   "zip": "77575"
+  },
+  "tried": 1
+ },
+ "77577": {
+  "zip": "77577",
+  "city": "Liverpool",
+  "county": "Brazoria",
+  "listed": "out",
+  "address": "104 Co Rd 14, Liverpool, TX 77577",
+  "writtenZip": "77577",
+  "census": {
+   "matched": "104 CO RD 14, LIVERPOOL, TX, 77577",
+   "zip": "77577"
+  },
+  "tried": 1
+ },
+ "77578": {
+  "zip": "77578",
+  "city": "Manvel",
+  "county": "Brazoria",
+  "listed": "in",
+  "address": "3563 Rose Water Dr, Manvel, TX 77578",
+  "writtenZip": "77578",
+  "census": {
+   "matched": "3563 ROSE WATER DR, MANVEL, TX, 77578",
+   "zip": "77578"
+  },
+  "tried": 1
+ },
+ "77580": {
+  "zip": "77580",
+  "city": "Mont Belvieu",
+  "county": "Chambers",
+  "listed": "out",
+  "address": "3151 Cove Rd, Mont Belvieu, TX 77580",
+  "writtenZip": "77580",
+  "census": {
+   "matched": "3151 COVE RD, MONT BELVIEU, TX, 77580",
+   "zip": "77580"
+  },
+  "tried": 2
+ },
+ "77581": {
+  "zip": "77581",
+  "city": "Pearland",
+  "county": "Brazoria",
+  "listed": "in",
+  "address": "12450 Eiker Rd, Pearland, TX 77581",
+  "writtenZip": "77581",
+  "census": {
+   "matched": "12450 EIKER RD, PEARLAND, TX, 77581",
+   "zip": "77581"
+  },
+  "tried": 1
+ },
+ "77582": {
+  "zip": "77582",
+  "city": "Raywood",
+  "county": "Liberty",
+  "listed": "out",
+  "address": "50 Co Rd 118, Raywood, TX 77582",
+  "writtenZip": "77582",
+  "census": {
+   "matched": "50 CO RD 118, RAYWOOD, TX, 77582",
+   "zip": "77582"
+  },
+  "tried": 1
+ },
+ "77583": {
+  "zip": "77583",
+  "city": "Rosharon",
+  "county": "Brazoria",
+  "listed": "out",
+  "address": "16351 Wrangler Rd, Rosharon, TX 77583",
+  "writtenZip": "77583",
+  "census": {
+   "matched": "16351 WRANGLER RD, ROSHARON, TX, 77583",
+   "zip": "77583"
+  },
+  "tried": 1
+ },
+ "77584": {
+  "zip": "77584",
+  "city": "Pearland",
+  "county": "Brazoria",
+  "listed": "in",
+  "address": "2200 Co Rd 89, Pearland, TX 77584",
+  "writtenZip": "77584",
+  "census": {
+   "matched": "2200 CO RD 89, PEARLAND, TX, 77584",
+   "zip": "77584"
+  },
+  "tried": 1
+ },
+ "77586": {
+  "zip": "77586",
+  "city": "Seabrook",
+  "county": "Harris",
+  "listed": "out",
+  "address": "3764 Coral Reef Dr, Seabrook, TX 77586",
+  "writtenZip": "77586",
+  "census": {
+   "matched": "3764 CORAL REEF DR, SEABROOK, TX, 77586",
+   "zip": "77586"
+  },
+  "tried": 1
+ },
+ "77587": {
+  "zip": "77587",
+  "city": "South Houston",
+  "county": "Harris",
+  "listed": "in",
+  "address": "951 6th St, South Houston, TX 77587",
+  "writtenZip": "77587",
+  "census": {
+   "matched": "951 6TH ST, SOUTH HOUSTON, TX, 77587",
+   "zip": "77587"
+  },
+  "tried": 1
+ },
+ "77590": {
+  "zip": "77590",
+  "city": "Texas City",
+  "county": "Galveston",
+  "listed": "out",
+  "address": "525 N Logan St, Texas City, TX 77590",
+  "writtenZip": "77590",
+  "census": {
+   "matched": "525 N LOGAN ST, TEXAS CITY, TX, 77590",
+   "zip": "77590"
+  },
+  "tried": 1
+ },
+ "77591": {
+  "zip": "77591",
+  "city": "Texas City",
+  "county": "Galveston",
+  "listed": "out",
+  "address": "5451 Mall of Mainland Pkwy, Texas City, TX 77591",
+  "writtenZip": "77591",
+  "census": {
+   "matched": "5451 MALL OF MAINLAND PKWY, TEXAS CITY, TX, 77591",
+   "zip": "77591"
+  },
+  "tried": 1
+ },
+ "77597": {
+  "zip": "77597",
+  "city": "Wallisville",
+  "county": "Chambers",
+  "listed": "out",
+  "address": "1150 N Main St, Wallisville, TX 77597",
+  "writtenZip": "77597",
+  "census": {
+   "matched": "1150 N MAIN ST, WALLISVILLE, TX, 77597",
+   "zip": "77597"
+  },
+  "tried": 1
+ },
+ "77598": {
+  "zip": "77598",
+  "city": "Webster",
+  "county": "Harris",
+  "listed": "out",
+  "address": "2951 Shady Ln, Webster, TX 77598",
+  "writtenZip": "77598",
+  "census": {
+   "matched": "2951 SHADY LN, WEBSTER, TX, 77598",
+   "zip": "77598"
+  },
+  "tried": 1
+ },
+ "77617": {
+  "zip": "77617",
+  "city": "Gilchrist",
+  "county": "Galveston",
+  "listed": "out",
+  "address": "1051 Linn, Gilchrist, TX 77617",
+  "writtenZip": "77617",
+  "census": {
+   "matched": "1051 LINN, GILCHRIST, TX, 77617",
+   "zip": "77617"
+  },
+  "tried": 1
+ },
+ "77623": {
+  "zip": "77623",
+  "city": "High Island",
+  "county": "Galveston",
+  "listed": "out",
+  "address": "1100 4th St, High Island, TX 77623",
+  "writtenZip": "77623",
+  "census": {
+   "matched": "1100 4TH ST, HIGH ISLAND, TX, 77623",
+   "zip": "77623"
+  },
+  "tried": 1
+ },
+ "77650": {
+  "zip": "77650",
+  "city": "Port Bolivar",
+  "county": "Galveston",
+  "listed": "out",
+  "address": "451 Everitt, Port Bolivar, TX 77650",
+  "writtenZip": "77650",
+  "census": {
+   "matched": "451 EVERITT, PORT BOLIVAR, TX, 77650",
+   "zip": "77650"
+  },
+  "tried": 1
+ },
+ "77661": {
+  "zip": "77661",
+  "city": "Stowell",
+  "county": "Chambers",
+  "listed": "out",
+  "address": "1450 Van Ostrand Ln, Stowell, TX 77661",
+  "writtenZip": "77661",
+  "census": {
+   "matched": "1450 VAN OSTRAND LN, STOWELL, TX, 77661",
+   "zip": "77661"
+  },
+  "tried": 1
+ },
+ "77665": {
+  "zip": "77665",
+  "city": "Winnie",
+  "county": "Chambers",
+  "listed": "out",
+  "address": "151 Campbell Rd, Winnie, TX 77665",
+  "writtenZip": "77665",
+  "census": {
+   "matched": "151 CAMPBELL RD, WINNIE, TX, 77665",
+   "zip": "77665"
+  },
+  "tried": 1
+ },
+ "77873": {
+  "zip": "77873",
+  "city": "Richards",
+  "county": "Montgomery",
+  "listed": "out",
+  "address": "23650 Corley Rd, Richards, TX 77873",
+  "writtenZip": "77873",
+  "census": {
+   "matched": "23650 CORLEY RD, RICHARDS, TX, 77873",
+   "zip": "77873"
+  },
+  "tried": 1
+ }
+}

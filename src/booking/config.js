@@ -10,11 +10,15 @@ const DEFAULTS = {
   BOOKING_MIN_LEAD_MINUTES: 90,
   // The day's last grid slot only fits when the drive home is at most this.
   BOOKING_LAST_SLOT_MAX_DRIVE_HOME_MIN: 20,
-  // The service area: at most this many minutes' drive from home base.
+  // The service area when there is no ZIP list (src/booking/service-zips.json):
+  // at most this many minutes' drive from home base.
   BOOKING_MAX_DRIVE_MIN: 45,
   // Paid Google Routes elements the booking page may spend a day. It shares the
   // project's daily Routes limit with the Slot Finder, so it stays well under it.
   BOOKING_MAPS_DAILY_CAP: 500,
+  // Test copies only: estimate drive times from straight-line distance instead
+  // of asking Google (free, the same every run, ignores roads and traffic).
+  BOOKING_DRIVE_ESTIMATE: "false",
   BOOKING_MAX_ACTIVE_PER_PHONE: 2,
   BOOKING_MAX_PER_ADDRESS_PER_DAY: 1,
   BOOKING_EVENT_COLOR_ID: "9",
@@ -22,11 +26,15 @@ const DEFAULTS = {
   BOOKING_BUSINESS_PHONE: "+13466674364",
   BOOKING_ALLOWED_ORIGINS: "https://we-fix-consoles.com,https://www.we-fix-consoles.com",
   BOOKING_ALLOWED_ORIGIN_SUFFIXES: "",
+  // The website, for the cancel link in the customer's email when the booking
+  // did not come from one of the allowed origins.
+  BOOKING_SITE_URL: "https://we-fix-consoles.com",
   BOOKING_RATE_CHECK_AREA_PER_HOUR: 10,
   BOOKING_RATE_SUGGEST_PER_HOUR: 150,
   BOOKING_RATE_SLOTS_PER_HOUR: 30,
   BOOKING_RATE_HOLD_PER_HOUR: 10,
-  BOOKING_RATE_BOOK_PER_DAY: 3
+  BOOKING_RATE_BOOK_PER_DAY: 3,
+  BOOKING_RATE_MANAGE_PER_HOUR: 30
 };
 
 const text = (value, fallback) => {
@@ -66,6 +74,7 @@ export function loadBookingConfig(env = process.env) {
     lastSlotMaxDriveHomeMin: number(get("BOOKING_LAST_SLOT_MAX_DRIVE_HOME_MIN"), DEFAULTS.BOOKING_LAST_SLOT_MAX_DRIVE_HOME_MIN),
     maxDriveMin: number(get("BOOKING_MAX_DRIVE_MIN"), DEFAULTS.BOOKING_MAX_DRIVE_MIN),
     mapsDailyCap: number(get("BOOKING_MAPS_DAILY_CAP"), DEFAULTS.BOOKING_MAPS_DAILY_CAP),
+    driveEstimate: String(get("BOOKING_DRIVE_ESTIMATE")).toLowerCase() === "true",
     maxActivePerPhone: number(get("BOOKING_MAX_ACTIVE_PER_PHONE"), DEFAULTS.BOOKING_MAX_ACTIVE_PER_PHONE),
     maxPerAddressPerDay: number(get("BOOKING_MAX_PER_ADDRESS_PER_DAY"), DEFAULTS.BOOKING_MAX_PER_ADDRESS_PER_DAY),
     eventColorId: text(get("BOOKING_EVENT_COLOR_ID"), DEFAULTS.BOOKING_EVENT_COLOR_ID),
@@ -73,6 +82,7 @@ export function loadBookingConfig(env = process.env) {
     businessPhone: text(get("BOOKING_BUSINESS_PHONE"), DEFAULTS.BOOKING_BUSINESS_PHONE),
     allowedOrigins: list(get("BOOKING_ALLOWED_ORIGINS")),
     allowedOriginSuffixes: list(get("BOOKING_ALLOWED_ORIGIN_SUFFIXES")),
+    siteUrl: text(get("BOOKING_SITE_URL"), DEFAULTS.BOOKING_SITE_URL).replace(/\/+$/, ""),
     serviceArea: parseServiceArea(env.BOOKING_SERVICE_AREA_GEOJSON),
     // The business whose calendar, jobs and settings the booking page uses.
     ownerAccountId: text(env.GOOGLE_CALENDAR_ACCOUNT_ID, ""),
@@ -84,7 +94,8 @@ export function loadBookingConfig(env = process.env) {
       suggest: { limit: number(get("BOOKING_RATE_SUGGEST_PER_HOUR"), DEFAULTS.BOOKING_RATE_SUGGEST_PER_HOUR), windowSec: 3600 },
       slots: { limit: number(get("BOOKING_RATE_SLOTS_PER_HOUR"), DEFAULTS.BOOKING_RATE_SLOTS_PER_HOUR), windowSec: 3600 },
       hold: { limit: number(get("BOOKING_RATE_HOLD_PER_HOUR"), DEFAULTS.BOOKING_RATE_HOLD_PER_HOUR), windowSec: 3600 },
-      book: { limit: number(get("BOOKING_RATE_BOOK_PER_DAY"), DEFAULTS.BOOKING_RATE_BOOK_PER_DAY), windowSec: 86400 }
+      book: { limit: number(get("BOOKING_RATE_BOOK_PER_DAY"), DEFAULTS.BOOKING_RATE_BOOK_PER_DAY), windowSec: 86400 },
+      manage: { limit: number(get("BOOKING_RATE_MANAGE_PER_HOUR"), DEFAULTS.BOOKING_RATE_MANAGE_PER_HOUR), windowSec: 3600 }
     }
   };
 }

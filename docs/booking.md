@@ -14,6 +14,16 @@ here from a separate Cloudflare Worker (kpital-os-mcp, branch
   (`src/booking/availability.js`): a 90-minute lead time, the last slot only
   with a short drive home (20 minutes, applied through "home by"), and online
   holds count as busy time.
+- **Service area: the owner's ZIP list** (`src/booking/service-zips.json`).
+  The address is looked up (Census) and its ZIP code must be on the "in"
+  list. Any other ZIP code ("out", or on neither list) gets "Sorry, we aren't
+  serving this area right now" with the ZIP code and city, and the log says
+  `zip_out` or `zip_not_listed` with the ZIP, so you can see where demand is.
+  To change the area, replace the file (same format as the owner's export:
+  `in` and `out` lists of `{ zip, city, county }`) and deploy. With an empty
+  `in` list the old rule applies instead: at most `BOOKING_MAX_DRIVE_MIN`
+  from home base. An address the lookup can't find gets "We couldn't find
+  that address" (not the out-of-area answer).
 - **Days list**: only days with at least one window that fits the customer's
   address on that day's route.
 - **Drive times** are priced for a "typical day" (every leg at the same time of
@@ -34,6 +44,15 @@ here from a separate Cloudflare Worker (kpital-os-mcp, branch
   phone/device/service/notes/booking ID in the description) and a `bookings`
   record. The owner gets a push notification on their Kpital OS devices and an
   email.
+- **Cancel link**: the customer's confirmation email has a "Cancel my visit"
+  link, `/book/cancel#t=<token>` on the site they booked on. The token is
+  signed (its own key, derived from `BOOKING_AREA_TOKEN_SECRET`), names the
+  booking and stays valid until 14 days after the visit; it rides in the URL
+  fragment, so it never reaches the website's server or analytics, and goes
+  to the API in a POST body. Cancelling works until the visit starts: the
+  record is marked cancelled (`cancelledBy: "customer"`), the calendar event
+  comes off, the time opens up, and the owner gets a push and an email.
+  Cancelling still works while new bookings are switched off.
 
 ## API
 
@@ -50,6 +69,8 @@ Public, for the website (`src/booking/routes.js`, mounted at
 | `POST /hold` `{ areaToken, start, replaceHoldId? }` | hold a window for 10 minutes |
 | `POST /release` `{ areaToken, holdId }` | let go of the customer's own hold (same address only) |
 | `POST /book` (header `Idempotency-Key`) | book a held window |
+| `POST /manage` `{ token }` | the booking a cancel link is for (status, time, address, `canCancel`) |
+| `POST /cancel` `{ token }` | the customer cancels it (`too_late` once the visit has started) |
 
 Owner, signed in (`src/routes/bookings.js`): `GET /api/bookings` and
 `POST /api/bookings/:bookingId/cancel` (removes the calendar event). From a
@@ -71,22 +92,28 @@ events (the Slot Finder alone only needs `calendar.readonly`).
 | `BOOKING_ALLOWED_ORIGIN_SUFFIXES` | none | e.g. `.we-fix-consoles.pages.dev` for previews |
 | `BOOKING_TURNSTILE_SECRET` | none (check skipped) | Cloudflare Turnstile secret |
 | `BOOKING_MAPS_DAILY_CAP` | 500 | Routes elements a day |
+| `BOOKING_DRIVE_ESTIMATE` | `false` | test copies only: drive times from straight-line distance, no Google (see `scripts/booking-test/README.md`) |
 | `BOOKING_WINDOW_DAYS` | 7 | how far ahead customers can book |
 | `BOOKING_MIN_LEAD_MINUTES` | 90 | |
 | `BOOKING_LAST_SLOT_MAX_DRIVE_HOME_MIN` | 20 | |
-| `BOOKING_MAX_DRIVE_MIN` | 45 | service area: drive from home base |
+| `BOOKING_MAX_DRIVE_MIN` | 45 | service area when the ZIP list is empty: drive from home base |
+| `BOOKING_SITE_URL` | https://we-fix-consoles.com | cancel links for bookings that came from no allowed origin |
 | `BOOKING_SERVICE_AREA_GEOJSON` | none | optional polygon (GeoJSON) |
 | `BOOKING_HOLD_MINUTES` / `BOOKING_JOB_MINUTES` | 10 / 60 | |
 | `BOOKING_MAX_ACTIVE_PER_PHONE` / `BOOKING_MAX_PER_ADDRESS_PER_DAY` | 2 / 1 | |
 | `BOOKING_CALENDAR_ID` | `GOOGLE_CALENDAR_ID` or primary | where events go |
 | `BOOKING_EMAIL_SUBJECT_PREFIX` | empty | e.g. `[BETA] ` |
 | `BOOKING_EMAIL_FROM` | none | customer confirmation sender; customer email is only sent when set |
-| `BOOKING_RATE_*` | 10/h check-area, 150/h suggest, 30/h days+slots+release, 10/h hold, 3/day book | per client address; a book attempt counts only with valid details and a live hold (replays and typos do not) |
+| `BOOKING_RATE_*` | 10/h check-area, 150/h suggest, 30/h days+slots+release, 10/h hold, 3/day book, 30/h manage+cancel | per client address; a book attempt counts only with valid details and a live hold (replays and typos do not) |
 
-Email: the owner email uses `RESEND_FROM_EMAIL`. While that is Resend's
-sandbox sender (`onboarding@resend.dev`), Resend only delivers to the email
-that owns the Resend account, so verify a domain in Resend and use a sender on
-it. The customer SMS copy is logged until sent.dm is wired.
+Email: the owner's booking emails use `BOOKING_EMAIL_FROM` once it is set,
+else `RESEND_FROM_EMAIL`. While that is Resend's sandbox sender
+(`onboarding@resend.dev`), Resend only delivers to the email that owns the
+Resend account. we-fix-consoles.com is verified in Resend (DNS records on
+Cloudflare: `resend._domainkey`, and `send` / `rsend` for bounces). **Customers get no confirmation email, and so no cancel link, until
+`BOOKING_EMAIL_FROM` is set** to a sender on that verified domain; the booking
+page's "we'll email you a cancel link" hint only shows once it is. The
+customer SMS copy is logged until sent.dm is wired (it has no cancel link yet).
 
 ## The test version
 
@@ -114,8 +141,13 @@ Never drop `--no-promote`: without it the version takes all live traffic.
 1. Add the `BOOKING_*` variables to the production config (Secret Manager
    `backend-app-yaml`) and replace `GOOGLE_CALENDAR_REFRESH_TOKEN` with one that
    has `calendar.events` (the one in `backend-booking-beta-app-yaml` works; it
-   also covers the Slot Finder's reads). Use real Turnstile keys.
+   also covers the Slot Finder's reads). Use real Turnstile keys. Set
+   `BOOKING_EMAIL_FROM` once the domain is verified in Resend, so customers get
+   their confirmation and cancel link. Done 2026-12-01: version 2 of
+   `backend-app-yaml` (version 1 is the config before booking), sender
+   `We-Fix-Consoles <support@we-fix-consoles.com>` (Cloudflare Email Routing
+   forwards replies to the owner), Turnstile widget "We-Fix-Consoles booking".
 2. Merge this branch to main; CI deploys it.
-3. Build the website with `NEXT_PUBLIC_BOOKING_API=https://api.kpitaltech.com/api/public/booking`
-   and the real Turnstile site key, and deploy it.
+3. Build the website with `npm run build:prod` (production API and the real
+   Turnstile site key), and deploy it.
 4. Delete the `booking-beta` App Engine version.

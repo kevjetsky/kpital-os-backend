@@ -13,7 +13,11 @@ import { Booking, BookingLock } from "../booking/models.js";
 import { clearBookingDriveCache } from "../booking/drive.js";
 import { clearCalendarTokenCache } from "../services/googleCalendar.js";
 import { clearGeoCache } from "../services/geoService.js";
+import { parseServiceZips, zipVerdict } from "../booking/zips.js";
 import { chicagoInstant, toChicagoRfc3339 } from "../slotFinder/time.js";
+
+// Real clock, kept before any test fakes Date (see the heartbeat note in beforeAll).
+const REAL_NOW = Date.now.bind(Date);
 
 const TODAY = "2026-12-01";
 const NOW = chicagoInstant(TODAY, "12:00");
@@ -28,7 +32,9 @@ const PLACES = {
   "100 main st, houston, tx 77002": { lat: 29.76, lng: -95.36, state: "TX", city: "HOUSTON", zip: "77002", street: "100 MAIN ST" },
   "200 elm st, houston, tx 77007": { lat: 29.77, lng: -95.4, state: "TX", city: "HOUSTON", zip: "77007", street: "200 ELM ST" },
   "1 canal st, new orleans, la 70130": { lat: 29.95, lng: -90.07, state: "LA", city: "NEW ORLEANS", zip: "70130", street: "1 CANAL ST" },
-  "500 commerce st, dallas, tx 75202": { lat: 32.78, lng: -96.8, state: "TX", city: "DALLAS", zip: "75202", street: "500 COMMERCE ST" }
+  "500 commerce st, dallas, tx 75202": { lat: 32.78, lng: -96.8, state: "TX", city: "DALLAS", zip: "75202", street: "500 COMMERCE ST" },
+  // Friendswood: close to Houston, but on the owner's "out" list.
+  "100 spreading oaks ave, friendswood, tx 77546": { lat: 29.53, lng: -95.2, state: "TX", city: "FRIENDSWOOD", zip: "77546", street: "100 SPREADING OAKS AVE" }
 };
 const point = (address) => PLACES[String(address).toLowerCase()];
 
@@ -130,6 +136,17 @@ beforeAll(async () => {
   process.env.JWT_SECRET = "test-secret-for-tests-only";
   process.env.MONGODB_URI = mongod.getUri();
   await mongoose.connect(mongod.getUri());
+  // These tests freeze Date on a fixed day. Mongoose stamps each driver heartbeat
+  // with that frozen Date but judges staleness by the real clock, so once the day
+  // is in the past a heartbeat during a test makes the connection look dead and
+  // every query times out. Stamp heartbeats with the real time instead.
+  mongoose.connection.getClient().on("serverHeartbeatSucceeded", () => {
+    mongoose.connection._lastHeartbeatAt = REAL_NOW();
+  });
+  // Holds, locks and rate-limit counters expire through TTL indexes stamped with
+  // the frozen Date. Once that day is past, MongoDB's TTL sweep (every 60 s, real
+  // clock) deletes them mid-test, so turn it off: the code checks expiry itself.
+  await mongoose.connection.db.admin().command({ setParameter: 1, ttlMonitorEnabled: false });
   passwordHash = await bcrypt.hash("password123", 10);
 });
 
@@ -413,11 +430,52 @@ describe("availability is the Slot Finder's", () => {
 });
 
 describe("the service area", () => {
-  it("outside Texas, unparseable, or over the drive cap: outside, and no token", async () => {
-    for (const address of ["1 Canal St, New Orleans, LA 70130", "asdfgh", "500 Commerce St, Dallas, TX 75202"]) {
+  it("only the owner's ZIP codes: an \"out\" ZIP, an unlisted one or another state is outside, with the ZIP and city; no Routes call", async () => {
+    const cases = [
+      ["100 Spreading Oaks Ave, Friendswood, TX 77546", { zip: "77546", city: "Friendswood" }],
+      ["500 Commerce St, Dallas, TX 75202", { zip: "75202", city: "Dallas" }],
+      ["1 Canal St, New Orleans, LA 70130", { zip: "70130", city: "New Orleans" }]
+    ];
+    for (const [address, where] of cases) {
       const res = await call("post", "/check-area", { body: { address }, ip: freshIp() });
-      expect(res.body, address).toEqual({ inside: false, reason: "outside_area" });
+      expect(res.body, address).toEqual({ inside: false, reason: "outside_area", ...where });
     }
+    expect(google.routesCalls).toBe(0);
+  });
+
+  it("an address the lookup can't find says so instead of \"outside\"", async () => {
+    const res = await call("post", "/check-area", { body: { address: "asdfgh" }, ip: freshIp() });
+    expect(res.body).toEqual({ inside: false, reason: "address_not_found" });
+  });
+
+  it("a listed ZIP is in whatever the drive time, and /status says the ZIP list decides", async () => {
+    process.env.BOOKING_MAX_DRIVE_MIN = "10";
+    try {
+      await checkArea(MAIN); // ~34 minutes from home, ZIP 77002 is on the list
+    } finally {
+      delete process.env.BOOKING_MAX_DRIVE_MIN;
+    }
+    expect((await call("get", "/status")).body.modes.serviceArea).toBe("zips");
+  });
+
+  it("test copies: BOOKING_DRIVE_ESTIMATE=true books without asking Google Routes", async () => {
+    process.env.BOOKING_DRIVE_ESTIMATE = "true";
+    try {
+      const { hold } = await holdFirstSlot(ELM);
+      expect((await book(hold.holdId, "estimate-key-1")).status).toBe(200);
+      expect((await call("get", "/status")).body.modes.drive).toBe("estimate");
+    } finally {
+      delete process.env.BOOKING_DRIVE_ESTIMATE;
+    }
+    expect(google.routesCalls).toBe(0);
+  });
+
+  it("the ZIP list: in, out, unlisted; no list leaves it to the drive time", () => {
+    expect(zipVerdict("77002")).toEqual({ served: true, zip: "77002", listed: "in" });
+    expect(zipVerdict("77546")).toEqual({ served: false, zip: "77546", listed: "out" });
+    expect(zipVerdict("75202")).toEqual({ served: false, zip: "75202", listed: "none" });
+    expect(zipVerdict("")).toMatchObject({ served: false, listed: "none" });
+    expect(zipVerdict("77002", parseServiceZips({}))).toBe(null);
   });
 
   it("a forged or missing areaToken is refused", async () => {
@@ -493,6 +551,82 @@ describe("guards", () => {
     expect(res.body.error).toBe("booking_disabled");
     const status = await call("get", "/status");
     expect(status.body).toMatchObject({ enabled: false, modes: { calendar: "google", drive: "google", geocode: "census" } });
+  });
+});
+
+describe("the customer's cancel link", () => {
+  const linkOf = (mail) => {
+    const match = mail.text.match(/(https:\/\/\S+\/book\/cancel#t=([\w.-]+))/);
+    expect(match, mail.text).toBeTruthy();
+    return { url: match[1], token: match[2] };
+  };
+
+  it("is in the confirmation email; opens the booking; cancels it once: event removed, time open, owner told", async () => {
+    process.env.BOOKING_EMAIL_FROM = "We-Fix-Consoles <bookings@we-fix-consoles.com>";
+    const { hold, areaToken, day } = await holdFirstSlot();
+    const booked = await book(hold.holdId, "cancel-link-1", { email: "ana@example.com" });
+    expect(booked.status).toBe(200);
+    const mail = google.emails.find((m) => m.to[0] === "ana@example.com");
+    const { url, token } = linkOf(mail);
+    // Back to the site the customer booked on, the token in the fragment.
+    expect(url.startsWith(`${ORIGIN}/book/cancel#t=`)).toBe(true);
+    expect(mail.html).toContain("Cancel my visit");
+    expect(mail.html).toContain(url);
+
+    const opened = await call("post", "/manage", { body: { token } });
+    expect(opened.status).toBe(200);
+    expect(opened.body).toMatchObject({ bookingId: booked.body.bookingId, status: "booked", start: hold.start, serviceLabel: "HDMI port repair", device: "PS5", canCancel: true });
+
+    // A changed token, an area token or nothing: refused.
+    for (const bad of [`${token.slice(0, -2)}xx`, areaToken, "", undefined]) {
+      const res = await call("post", "/manage", { body: { token: bad } });
+      expect(res.status).toBe(401);
+      expect(res.body.error).toBe("link_invalid");
+    }
+
+    const ownerMailsBefore = google.emails.filter((m) => m.to[0] === "owner@example.com").length;
+    const cancelled = await call("post", "/cancel", { body: { token } });
+    expect(cancelled.status, JSON.stringify(cancelled.body)).toBe(200);
+    expect(cancelled.body).toMatchObject({ status: "cancelled", canCancel: false, alreadyCancelled: false });
+    expect(google.deleted).toEqual(["evt1"]);
+    const saved = await Booking.findOne({ accountId }).lean();
+    expect(saved).toMatchObject({ status: "cancelled", cancelledBy: "customer" });
+    expect(await BookingLock.countDocuments({ accountId, bookingId: booked.body.bookingId })).toBe(0);
+    const ownerMails = google.emails.filter((m) => m.to[0] === "owner@example.com");
+    expect(ownerMails).toHaveLength(ownerMailsBefore + 1);
+    expect(ownerMails.at(-1).subject).toBe("Cancelled by customer: Wed Dec 2, 9:00 AM - HDMI port repair");
+
+    // Again: nothing more happens.
+    const again = await call("post", "/cancel", { body: { token } });
+    expect(again.body).toMatchObject({ status: "cancelled", alreadyCancelled: true });
+    expect(google.deleted).toEqual(["evt1"]);
+    expect(google.emails.filter((m) => m.to[0] === "owner@example.com")).toHaveLength(ownerMailsBefore + 1);
+
+    const slots = await call("get", `/slots?areaToken=${encodeURIComponent(areaToken)}&date=${day.date}`);
+    expect(slots.body.some((s) => s.start === hold.start)).toBe(true);
+  });
+
+  it("can't cancel once the visit has started; a booking from no allowed origin links to the live site", async () => {
+    process.env.BOOKING_EMAIL_FROM = "We-Fix-Consoles <bookings@we-fix-consoles.com>";
+    const { hold } = await holdFirstSlot();
+    const booked = await call("post", "/book", {
+      body: { ...DETAILS, holdId: hold.holdId, email: "ana@example.com" },
+      headers: { "Idempotency-Key": "cancel-link-2" },
+      ip: freshIp(),
+      origin: null
+    });
+    expect(booked.status).toBe(200);
+    const { url, token } = linkOf(google.emails.find((m) => m.to[0] === "ana@example.com"));
+    expect(url.startsWith("https://we-fix-consoles.com/book/cancel#t=")).toBe(true);
+
+    vi.setSystemTime(new Date(new Date(hold.start).getTime() + 60000));
+    const opened = await call("post", "/manage", { body: { token } });
+    expect(opened.body).toMatchObject({ status: "booked", canCancel: false });
+    const late = await call("post", "/cancel", { body: { token } });
+    expect(late.status).toBe(409);
+    expect(late.body.error).toBe("too_late");
+    expect(google.deleted).toEqual([]);
+    expect((await Booking.findOne({ accountId }).lean()).status).toBe("booked");
   });
 });
 

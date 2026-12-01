@@ -11,6 +11,9 @@ import { Settings } from "../models/Settings.js";
 import { clearCalendarTokenCache } from "../services/googleCalendar.js";
 import { chicagoInstant, toChicagoRfc3339 } from "../slotFinder/time.js";
 
+// Real clock, kept before any test fakes Date (see the heartbeat note in beforeAll).
+const REAL_NOW = Date.now.bind(Date);
+
 const FRIDAY = "2026-11-06";
 const at = (date, time) => chicagoInstant(date, time);
 const NOW = at(FRIDAY, "06:00");
@@ -113,6 +116,13 @@ beforeAll(async () => {
   process.env.JWT_SECRET = "test-secret-for-tests-only";
   process.env.MONGODB_URI = mongod.getUri();
   await mongoose.connect(mongod.getUri());
+  // These tests freeze Date on a fixed day. Mongoose stamps each driver heartbeat
+  // with that frozen Date but judges staleness by the real clock, so once the day
+  // is in the past a heartbeat during a test makes the connection look dead and
+  // every query times out. Stamp heartbeats with the real time instead.
+  mongoose.connection.getClient().on("serverHeartbeatSucceeded", () => {
+    mongoose.connection._lastHeartbeatAt = REAL_NOW();
+  });
   passwordHash = await bcrypt.hash("password123", 10);
 });
 

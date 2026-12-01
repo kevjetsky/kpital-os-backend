@@ -17,12 +17,29 @@ export const DEVICES = {
   controller: { dualsense: "PS5 controller", dualshock4: "PS4 controller", xbox_controller: "Xbox controller", other_controller: "Other controller" }
 };
 
+// labelEs: the name a Spanish-speaking customer sees in their confirmation.
 export const SERVICES = {
-  hdmi: { label: "HDMI port repair", devices: "console" },
-  hdmi_liquid_metal: { label: "HDMI port repair + liquid metal", devices: "ps5" },
-  deep_clean: { label: "Full deep clean", devices: "console" },
-  deep_clean_liquid_metal: { label: "Full deep clean + liquid metal", devices: "ps5" },
-  stick_drift: { label: "Stick drift repair", devices: "controller" },
-  fan_connector: { label: "Fan connector repair", devices: "console" },
-  other: { label: "Other", devices: "console", describe: true }
+  hdmi: { label: "HDMI port repair", labelEs: "Reparación de puerto HDMI", devices: "console" },
+  hdmi_liquid_metal: { label: "HDMI port repair + liquid metal", labelEs: "Reparación de puerto HDMI + metal líquido", devices: "ps5" },
+  deep_clean: { label: "Full deep clean", labelEs: "Limpieza profunda completa", devices: "console" },
+  deep_clean_liquid_metal: { label: "Full deep clean + liquid metal", labelEs: "Limpieza profunda completa + metal líquido", devices: "ps5" },
+  stick_drift: { label: "Stick drift repair", labelEs: "Reparación de joystick que se mueve solo (stick drift)", devices: "controller" },
+  fan_connector: { label: "Fan connector repair", labelEs: "Reparación del conector del ventilador", devices: "console" },
+  other: { label: "Other", labelEs: "Diagnóstico", devices: "console", describe: true }
 };
+
+// Device names that change in Spanish (the rest are product names).
+const DEVICES_ES = { other: "Otra", dualsense: "Control de PS5", dualshock4: "Control de PS4", xbox_controller: "Control de Xbox", other_controller: "Otro control" };
+
+// A booking stores the English names; these give the customer's own.
+export function serviceName(booking) {
+  const service = SERVICES[booking.service];
+  return booking.language === "es" && service?.labelEs ? service.labelEs : booking.serviceLabel;
+}
+
+export function deviceName(booking) {
+  if (booking.language !== "es") return booking.device;
+  const group = DEVICES[SERVICES[booking.service]?.devices] || {};
+  const id = Object.keys(group).find((key) => group[key] === booking.device);
+  return (id && DEVICES_ES[id]) || booking.device;
+}

@@ -12,3 +12,9 @@ npm-debug.log*
 app.yaml
 .vapid-keys.txt
 backups/
+
+# Deploy configs with secrets (booking beta/test copies)
+app.booking-*.yaml
+test.yaml
+beta.yaml
+results.json

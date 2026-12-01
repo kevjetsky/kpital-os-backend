@@ -70,7 +70,9 @@ const bookingSchema = new mongoose.Schema(
     calendarId: { type: String, default: "" },
     eventId: { type: String, default: "" },
     calendarLink: { type: String, default: "" },
-    cancelledAt: { type: Date, default: null }
+    cancelledAt: { type: Date, default: null },
+    // "owner" (Kpital OS or the cancel script) or "customer" (their email link).
+    cancelledBy: { type: String, enum: ["", "owner", "customer"], default: "" }
   },
   { timestamps: true }
 );
