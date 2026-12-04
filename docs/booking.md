@@ -10,10 +10,11 @@ here from a separate Cloudflare Worker (kpital-os-mcp, branch
 - **Availability is the Slot Finder** (`src/slotFinder/service.js`): the
   owner's slot grid, buffer, home base and "home by" time from the Slot Finder
   settings, Google Calendar events, jobs booked in Kpital OS with a time, and
-  Google Routes drive times. Booking adds three customer-facing rules on top
-  (`src/booking/availability.js`): a 90-minute lead time, the last slot only
-  with a short drive home (20 minutes, applied through "home by"), and online
-  holds count as busy time.
+  Google Routes drive times. Booking adds two customer-facing rules on top
+  (`src/booking/availability.js`): a 90-minute lead time, and online holds
+  count as busy time. Every grid slot can be booked, the last one (9:00 PM)
+  included, wherever the customer is in the area; to stop late finishes, set
+  "home by" in the Slot Finder settings.
 - **Service area: the owner's ZIP list** (`src/booking/service-zips.json`).
   The address is looked up (Census) and its ZIP code must be on the "in"
   list. Any other ZIP code ("out", or on neither list) gets "Sorry, we aren't
@@ -95,7 +96,6 @@ events (the Slot Finder alone only needs `calendar.readonly`).
 | `BOOKING_DRIVE_ESTIMATE` | `false` | test copies only: drive times from straight-line distance, no Google (see `scripts/booking-test/README.md`) |
 | `BOOKING_WINDOW_DAYS` | 7 | how far ahead customers can book |
 | `BOOKING_MIN_LEAD_MINUTES` | 90 | |
-| `BOOKING_LAST_SLOT_MAX_DRIVE_HOME_MIN` | 20 | |
 | `BOOKING_MAX_DRIVE_MIN` | 45 | service area when the ZIP list is empty: drive from home base |
 | `BOOKING_SITE_URL` | https://we-fix-consoles.com | cancel links for bookings that came from no allowed origin |
 | `BOOKING_SERVICE_AREA_GEOJSON` | none | optional polygon (GeoJSON) |

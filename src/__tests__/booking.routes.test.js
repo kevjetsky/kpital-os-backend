@@ -233,10 +233,10 @@ describe("the booking flow", () => {
     const days = await call("get", `/days?areaToken=${encodeURIComponent(area.areaToken)}`);
     expect(days.status).toBe(200);
     expect(days.body).toHaveLength(7);
-    // ~34 minutes from home: the 21:00 slot (home by 22:20) never fits. Noon
-    // today with a 90-minute lead leaves 15:00, 17:00 and 19:00.
-    expect(days.body[0]).toEqual({ date: TODAY, free: 3 });
-    expect(days.body[1]).toEqual({ date: "2026-12-02", free: 6 });
+    // ~34 minutes from home, and the 21:00 slot is still offered. Noon today
+    // with a 90-minute lead leaves 15:00, 17:00, 19:00 and 21:00.
+    expect(days.body[0]).toEqual({ date: TODAY, free: 4 });
+    expect(days.body[1]).toEqual({ date: "2026-12-02", free: 7 });
 
     const { hold, slots } = await holdFirstSlot(ELM);
     expect(slots[0].start).toMatch(/^2026-12-0\dT\d\d:00:00-06:00$/);
@@ -400,14 +400,20 @@ describe("availability is the Slot Finder's", () => {
 
     const area = await checkArea(MAIN);
     const days = (await call("get", `/days?areaToken=${encodeURIComponent(area.areaToken)}`)).body;
-    // 09-19 all taken, and 21:00 is too far from home for this address.
-    expect(days.some((d) => d.date === day)).toBe(false);
+    // 09-19 all taken: only the day's last slot, 21:00, is left, far from home or not.
+    expect(days.find((d) => d.date === day)).toEqual({ date: day, free: 1 });
     expect(days.some((d) => d.date === "2026-12-04")).toBe(true);
-
-    // Someone living near home base still gets 21:00 that day.
     const near = await checkArea(HOME);
     const nearDays = (await call("get", `/days?areaToken=${encodeURIComponent(near.areaToken)}`)).body;
     expect(nearDays.find((d) => d.date === day)).toEqual({ date: day, free: 1 });
+
+    // The owner's own "home by" still applies: 21:00 there gets this address
+    // home after 22:20, so the day is left out; near home base it still fits.
+    await Settings.updateOne({ _id: accountId }, { $set: { "slotFinder.homeBy": "22:20" } });
+    const late = (await call("get", `/days?areaToken=${encodeURIComponent(area.areaToken)}`)).body;
+    expect(late.some((d) => d.date === day)).toBe(false);
+    const lateNear = (await call("get", `/days?areaToken=${encodeURIComponent(near.areaToken)}`)).body;
+    expect(lateNear.find((d) => d.date === day)).toEqual({ date: day, free: 1 });
   });
 
   it("a week of days costs a few dozen Routes elements, a second look costs none, and the daily cap answers maps_budget", async () => {

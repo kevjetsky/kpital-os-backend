@@ -8,8 +8,6 @@ const DEFAULTS = {
   BOOKING_JOB_MINUTES: 60,
   BOOKING_HOLD_MINUTES: 10,
   BOOKING_MIN_LEAD_MINUTES: 90,
-  // The day's last grid slot only fits when the drive home is at most this.
-  BOOKING_LAST_SLOT_MAX_DRIVE_HOME_MIN: 20,
   // The service area when there is no ZIP list (src/booking/service-zips.json):
   // at most this many minutes' drive from home base.
   BOOKING_MAX_DRIVE_MIN: 45,
@@ -71,7 +69,6 @@ export function loadBookingConfig(env = process.env) {
     jobMinutes: number(get("BOOKING_JOB_MINUTES"), DEFAULTS.BOOKING_JOB_MINUTES),
     holdMinutes: number(get("BOOKING_HOLD_MINUTES"), DEFAULTS.BOOKING_HOLD_MINUTES),
     minLeadMinutes: number(get("BOOKING_MIN_LEAD_MINUTES"), DEFAULTS.BOOKING_MIN_LEAD_MINUTES),
-    lastSlotMaxDriveHomeMin: number(get("BOOKING_LAST_SLOT_MAX_DRIVE_HOME_MIN"), DEFAULTS.BOOKING_LAST_SLOT_MAX_DRIVE_HOME_MIN),
     maxDriveMin: number(get("BOOKING_MAX_DRIVE_MIN"), DEFAULTS.BOOKING_MAX_DRIVE_MIN),
     mapsDailyCap: number(get("BOOKING_MAPS_DAILY_CAP"), DEFAULTS.BOOKING_MAPS_DAILY_CAP),
     driveEstimate: String(get("BOOKING_DRIVE_ESTIMATE")).toLowerCase() === "true",
