@@ -8,6 +8,7 @@ import { validate } from "../middleware/validate.js";
 import { asyncHandler, toE164US } from "../utils.js";
 import {
   CONTROLLER_MODELS,
+  SHIPPING_CHOICES,
   MAX_QUANTITY,
   US_STATES,
   postageMode,
@@ -75,6 +76,8 @@ const workOrderSchema = z.object({
     model: z.enum(CONTROLLER_MODELS, { message: "Choose a controller model." }),
     quantity: z.number({ message: "Choose how many controllers." }).int().min(1).max(MAX_QUANTITY),
   }),
+  // Older site builds send no choice: they always offered the prepaid label.
+  shipping: z.enum(SHIPPING_CHOICES, { message: "Choose how you'll ship it." }).optional().default("prepaid"),
 });
 
 // ─── Public router: /api/public/stick-drift (website, no bearer token) ──────
@@ -138,9 +141,15 @@ publicStickDriftRouter.get("/work-orders/:token/label.pdf", limiter(READ_LIMIT),
   sendPdf(res, pdf, `usps-label-${workOrderNumber}.pdf`);
 }));
 
-// Try the prepaid label again after Shippo failed.
+// Make the prepaid label: again after Shippo failed, or because the customer switched from shipping it
+// themselves.
 publicStickDriftRouter.post("/work-orders/:token/label", limiter(CREATE_LIMIT), handler(async (req, res) => {
   res.json(stickDrift.labelView(await stickDrift.retryInboundLabelByToken(req.params.token)));
+}));
+
+// The customer switches to shipping it themselves: an unused prepaid label is cancelled.
+publicStickDriftRouter.post("/work-orders/:token/self-ship", limiter(CREATE_LIMIT), handler(async (req, res) => {
+  res.json(stickDrift.labelView(await stickDrift.selfShipByToken(req.params.token)));
 }));
 
 // ─── Admin router: /api/stick-drift (owner bearer auth) ─────────────────────

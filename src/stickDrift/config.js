@@ -6,6 +6,8 @@ export const DEFAULT_PRICE_CENTS = 4000;
 export const DEFAULT_RECEIVING_NAME = "We Fix Stick Drift";
 
 export const CONTROLLER_MODELS = ["PS5 DualSense", "Xbox Series X|S"];
+// How the customer sends it in: a prepaid label (postage on the invoice) or their own postage at the counter.
+export const SHIPPING_CHOICES = ["prepaid", "self"];
 // The website form has no cap; this is only a sanity bound against junk submissions.
 export const MAX_QUANTITY = 99;
 

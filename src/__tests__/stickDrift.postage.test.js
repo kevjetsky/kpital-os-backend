@@ -310,6 +310,101 @@ describe("inbound prepaid label", () => {
   });
 });
 
+describe("shipping choice", () => {
+  it("defaults to the prepaid label when the form sends no choice", async () => {
+    const created = (await pub("post").send(body())).body;
+    const page = (await pub("get", `/${created.token}`)).body;
+    expect(page).toMatchObject({ shipping: "prepaid", prepaidAvailable: true, postage: { status: "ready" } });
+  });
+
+  it("buys no label when the customer ships it themselves", async () => {
+    const created = await pub("post").send({ ...body(), shipping: "self" });
+    expect(created.status).toBe(201);
+    const page = (await pub("get", `/${created.body.token}`)).body;
+    expect(page).toMatchObject({ shipping: "self", prepaidAvailable: true, postage: { status: "none", amountCents: 0 } });
+    expect(calls).toEqual([]);
+    const order = (await admin("get", `/${created.body.workOrderNumber}`)).body;
+    expect(order.shipping).toBe("self");
+  });
+
+  it("refuses a choice that is neither", async () => {
+    const res = await pub("post").send({ ...body(), shipping: "drone" });
+    expect(res.status).toBe(400);
+    expect(await StickDriftWorkOrder.countDocuments({ accountId: account._id })).toBe(0);
+  });
+
+  it("lets a customer who chose to ship it themselves get the prepaid label instead", async () => {
+    const { token: t } = (await pub("post").send({ ...body(), shipping: "self" })).body;
+    const switched = await pub("post", `/${t}/label`).set("Origin", SITE);
+    expect(switched.status).toBe(200);
+    expect(switched.body).toMatchObject({ shipping: "prepaid", postage: { status: "ready", amountCents: 712 } });
+    expect(shippoCalls("/transactions/")).toHaveLength(1);
+  });
+
+  it("tells the customer to message us when USPS rejects the address of an order that had no label", async () => {
+    const { token: t } = (await pub("post").send({ ...body(), shipping: "self" })).body;
+    shippo.rates = [];
+    shippo.shipmentMessages = [{ source: "USPS", code: "Address Not Found", text: "Address not found" }];
+    const res = await pub("post", `/${t}/label`);
+    expect(res.status).toBe(422);
+    expect(res.body.message).toMatch(/Message us/);
+    expect((await pub("get", `/${t}`)).body).toMatchObject({ shipping: "self", postage: { status: "none" } });
+  });
+
+  it("lets a customer switch to shipping it themselves, cancelling the unused label", async () => {
+    const { token: t, workOrderNumber } = (await pub("post").send(body())).body;
+    const res = await pub("post", `/${t}/self-ship`).set("Origin", SITE);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ shipping: "self", postage: { status: "refunded", amountCents: 0 } });
+    expect(shippoCalls("/refunds/")[0].body).toEqual({ transaction: "txn_1", async: false });
+    // Asking twice changes nothing more.
+    expect((await pub("post", `/${t}/self-ship`)).status).toBe(200);
+    expect(shippoCalls("/refunds/")).toHaveLength(1);
+    // And they can still change their mind back.
+    const again = await pub("post", `/${t}/label`);
+    expect(again.body).toMatchObject({ shipping: "prepaid", postage: { status: "ready" } });
+    expect((await admin("get", `/${workOrderNumber}`)).body.postage.transactionId).toBe("txn_2");
+  });
+
+  it("switches to shipping it themselves even if Shippo won't cancel the label, and back to that same label", async () => {
+    const { token: t, workOrderNumber } = (await pub("post").send(body())).body;
+    shippo.failNetwork = true;
+    const res = await pub("post", `/${t}/self-ship`);
+    expect(res.status).toBe(200);
+    expect(res.body.shipping).toBe("self");
+    expect((await admin("get", `/${workOrderNumber}`)).body.postage).toMatchObject({ status: "ready", refundStatus: expect.stringMatching(/^error/) });
+
+    shippo.failNetwork = false;
+    const back = await pub("post", `/${t}/label`);
+    expect(back.status).toBe(200);
+    expect(back.body).toMatchObject({ shipping: "prepaid", postage: { status: "ready" } });
+    expect(shippoCalls("/transactions/")).toHaveLength(1);
+    expect((await pub("post", `/${t}/label`)).status).toBe(409);
+  });
+
+  it("can't change how it ships once the controller has arrived", async () => {
+    const { token: t, workOrderNumber } = (await pub("post").send({ ...body(), shipping: "self" })).body;
+    await setStatus(workOrderNumber, "arrived");
+    expect((await pub("post", `/${t}/label`)).status).toBe(409);
+    expect((await pub("post", `/${t}/self-ship`)).status).toBe(409);
+    expect(calls).toEqual([]);
+  });
+
+  it("lets the owner make a label for an order the customer was shipping themselves", async () => {
+    const { workOrderNumber } = (await pub("post").send({ ...body(), shipping: "self" })).body;
+    const made = await admin("post", `/${workOrderNumber}/label`);
+    expect(made.status).toBe(200);
+    expect(made.body).toMatchObject({ shipping: "prepaid", postage: { status: "ready" } });
+  });
+
+  it("offers no prepaid label on the page when prepaid labels are off", async () => {
+    process.env.STICK_DRIFT_PREPAID_LABELS = "false";
+    const { token: t } = (await pub("post").send(body())).body;
+    expect((await pub("get", `/${t}`)).body).toMatchObject({ prepaidAvailable: false, postage: { status: "none" } });
+    expect(calls).toEqual([]);
+  });
+});
+
 describe("return label (owner)", () => {
   async function repairedOrder(quantity = 1) {
     const { workOrderNumber } = (await pub("post").send(body(quantity))).body;

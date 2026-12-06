@@ -59,7 +59,8 @@ async function attachInboundLabel(workOrder, shop, now, { throwOnAddress }) {
 async function notifyNewOrder(workOrder) {
   try {
     const { controller, returnAddress, postage } = workOrder;
-    const label = postage?.status === "failed" ? " · label failed, tap to retry" : "";
+    const label =
+      workOrder.shipping === "self" ? " · ships it themselves" : postage?.status === "failed" ? " · label failed, tap to retry" : "";
     await sendToAccount(workOrder.accountId, {
       title: `New Stick Drift order ${workOrder.workOrderNumber}`,
       body: `${controller.quantity} x ${controller.model} · ${returnAddress.city}, ${returnAddress.state}${label}`,
@@ -83,11 +84,14 @@ export async function createWorkOrder(input, { now = new Date() } = {}) {
     customer: input.customer,
     returnAddress: input.returnAddress,
     controller: input.controller,
+    shipping: input.shipping === "self" ? "self" : "prepaid",
     priceCents: priceCents() * input.controller.quantity,
     status: "label_created",
     statusHistory: [{ from: null, to: "label_created", at: now, note: "" }],
   });
-  if (postageMode()) await attachInboundLabel(workOrder, shop, now, { throwOnAddress: true });
+  if (postageMode() && workOrder.shipping === "prepaid") {
+    await attachInboundLabel(workOrder, shop, now, { throwOnAddress: true });
+  }
   await workOrder.save();
   await notifyNewOrder(workOrder);
   return workOrder;
@@ -126,6 +130,9 @@ export function labelView(workOrder) {
     status: workOrder.status,
     createdAt: workOrder.createdAt,
     shipTo: publicShipTo(),
+    shipping: workOrder.shipping || "prepaid",
+    // Whether the page may offer a prepaid label at all (Shippo is set up).
+    prepaidAvailable: Boolean(postageMode()),
     postage: labelSummary(workOrder.postage, workOrder.controller.quantity),
   };
 }
@@ -136,24 +143,79 @@ function publicShipTo() {
   return shop ? { name: shop.name, street: shop.street, city: shop.city, state: shop.state, zip: shop.zip } : null;
 }
 
-// The customer tries again after Shippo failed. Only while the controller has not been sent.
+// The customer asks for the prepaid label: again after Shippo failed, or instead of shipping it
+// themselves. Only while the controller has not been sent and there is no working label.
 export async function retryInboundLabelByToken(token, { now = new Date() } = {}) {
   const workOrder = await getWorkOrderByToken(token);
-  if (workOrder.postage?.status !== "failed" || workOrder.status !== "label_created") {
+  if (workOrder.status !== "label_created" || hasWorkingLabel(workOrder)) {
     throw new StickDriftError("This label can't be made again.", "label_not_retryable", 409);
   }
-  return makeInboundLabel(workOrder, { now, throwOnAddress: true });
+  try {
+    return await makeInboundLabel(workOrder, { now, throwOnAddress: true });
+  } catch (err) {
+    // The label page can't edit the address (an order shipped by the customer never had it checked).
+    if (err?.code === "address_rejected") {
+      throw new StickDriftError(
+        "USPS can't make a label for the address on this order. Message us and we'll fix it, or ship it yourself with the address label.",
+        "address_rejected",
+        422
+      );
+    }
+    throw err;
+  }
+}
+
+// The customer would rather pay postage at the counter. An unused prepaid label is cancelled, so its
+// postage leaves the invoice; if Shippo won't cancel it, it still costs nothing unless USPS scans it.
+export async function selfShipByToken(token) {
+  const workOrder = await getWorkOrderByToken(token);
+  if (workOrder.status !== "label_created") {
+    throw new StickDriftError("Your controller is already on its way, so this can't be changed.", "label_not_retryable", 409);
+  }
+  if (workOrder.shipping === "self") return workOrder;
+  const before = workOrder.postage?.status || "none";
+  const set = { shipping: "self", ...(await refundUnusedLabels(workOrder, { includeReturn: false })) };
+  const updated = await StickDriftWorkOrder.findOneAndUpdate(
+    {
+      _id: workOrder._id,
+      accountId: workOrder.accountId,
+      status: "label_created",
+      shipping: { $ne: "self" },
+      "postage.status": before === "none" ? { $in: ["none", null] } : before,
+    },
+    { $set: set },
+    { new: true }
+  );
+  if (!updated) throw new StickDriftError("This label was just changed. Reload and try again.", "conflict", 409);
+  return updated;
+}
+
+// A label the order is using. A customer who switched to shipping it themselves isn't, even when
+// Shippo wouldn't cancel the label.
+function hasWorkingLabel(workOrder) {
+  return workOrder.postage?.status === "ready" && workOrder.shipping !== "self";
 }
 
 async function makeInboundLabel(workOrder, { now, throwOnAddress }) {
   if (!postageMode()) throw new StickDriftError("Prepaid labels are off.", "postage_off", 409);
+  if (workOrder.postage?.status === "ready") {
+    // Switching back after Shippo wouldn't cancel the label: the same label still works.
+    const updated = await StickDriftWorkOrder.findOneAndUpdate(
+      { _id: workOrder._id, accountId: workOrder.accountId, shipping: "self", "postage.status": "ready" },
+      { $set: { shipping: "prepaid" } },
+      { new: true }
+    );
+    if (!updated) throw new StickDriftError("This label was just changed. Reload and try again.", "conflict", 409);
+    return updated;
+  }
   const before = workOrder.postage?.status || "none";
   await attachInboundLabel(workOrder, requireShop(), now, { throwOnAddress });
   // Conditional on the label state it started from, so two taps cannot buy two labels.
   const postage = workOrder.postage?.toObject ? workOrder.postage.toObject() : workOrder.postage;
+  // Asking for a label (customer or owner) makes it a prepaid order, even if this attempt failed.
   const updated = await StickDriftWorkOrder.findOneAndUpdate(
     { _id: workOrder._id, accountId: workOrder.accountId, "postage.status": before === "none" ? { $in: ["none", null] } : before },
-    { $set: { postage } },
+    { $set: { postage, shipping: "prepaid" } },
     { new: true }
   );
   if (!updated) throw new StickDriftError("This label was just changed. Reload and try again.", "conflict", 409);
@@ -240,7 +302,7 @@ export async function listWorkOrders(accountId, { status, q, limit = 50 } = {}) 
 // while Shippo was down or before prepaid labels were on.
 export async function ownerMakeInboundLabel(accountId, workOrderNumber, { now = new Date() } = {}) {
   const workOrder = await getWorkOrder(accountId, workOrderNumber);
-  if (workOrder.status !== "label_created" || workOrder.postage?.status === "ready") {
+  if (workOrder.status !== "label_created" || hasWorkingLabel(workOrder)) {
     throw new StickDriftError("Only a work order waiting for the controller, with no working label, can get a new label.", "label_not_retryable", 409);
   }
   const updated = await makeInboundLabel(workOrder, { now, throwOnAddress: false });

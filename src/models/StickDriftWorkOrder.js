@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { tenantGuard } from "./tenantGuard.js";
 import { STICK_DRIFT_STATUSES } from "../stickDrift/statusMachine.js";
-import { CONTROLLER_MODELS, MAX_QUANTITY, US_STATES } from "../stickDrift/config.js";
+import { CONTROLLER_MODELS, MAX_QUANTITY, SHIPPING_CHOICES, US_STATES } from "../stickDrift/config.js";
 
 // A prepaid USPS label (see stickDrift/postage.js). labelUrl and the Shippo ids stay on the server:
 // the website and the app get the PDF through our own routes.
@@ -55,6 +55,9 @@ const stickDriftWorkOrderSchema = new mongoose.Schema(
       model: { type: String, required: true, enum: CONTROLLER_MODELS },
       quantity: { type: Number, required: true, min: 1, max: MAX_QUANTITY },
     },
+    // How the controller comes in, the customer's choice on the form: "prepaid" (a USPS label bought
+    // through Shippo, its postage on the invoice) or "self" (they pay at the counter; nothing on the invoice).
+    shipping: { type: String, enum: SHIPPING_CHOICES, default: "prepaid" },
     // PRICE_CENTS x quantity at creation, pre-tax. Never recomputed. Inbound postage is on top of it.
     priceCents: { type: Number, required: true, min: 0 },
     status: { type: String, required: true, enum: STICK_DRIFT_STATUSES, default: "label_created" },

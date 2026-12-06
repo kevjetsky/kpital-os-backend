@@ -237,6 +237,8 @@ describe("GET /api/public/stick-drift/work-orders/:token", () => {
       status: "label_created",
       createdAt: expect.any(String),
       shipTo: RECEIVING,
+      shipping: "prepaid",
+      prepaidAvailable: false,
       postage: {
         status: "none",
         carrier: "",
