@@ -181,8 +181,9 @@ export async function retryInboundLabelByToken(token, { now = new Date() } = {})
   }
 }
 
-// The customer would rather pay postage at the counter. An unused prepaid label is cancelled, so its
-// postage leaves the invoice; if Shippo won't cancel it, it still costs nothing unless USPS scans it.
+// The customer would rather pay postage at the counter. The prepaid label just stops being used, so its
+// postage leaves the invoice. There is nothing to cancel: Shippo charges a return label only if USPS
+// scans it (and refuses refunds for them). Switching back reuses the same label.
 export async function selfShipByToken(token) {
   const workOrder = await getWorkOrderByToken(token);
   if (workOrder.status !== "label_created") {
@@ -190,7 +191,7 @@ export async function selfShipByToken(token) {
   }
   if (workOrder.shipping === "self") return workOrder;
   const before = workOrder.postage?.status || "none";
-  const set = { shipping: "self", ...(await refundUnusedLabels(workOrder, { includeReturn: false })) };
+  const set = { shipping: "self" };
   const updated = await StickDriftWorkOrder.findOneAndUpdate(
     {
       _id: workOrder._id,
@@ -402,21 +403,12 @@ export async function ownerReturnLabelPdf(accountId, workOrderNumber) {
   return remember(workOrder, "returnPostage", await labelPdf(workOrder.returnPostage, { workOrderNumber: workOrder.workOrderNumber }));
 }
 
-// Gives back labels that will not be used: the inbound one while the controller was never sent, and
-// a return label that never shipped. Records the outcome on the work order; never throws.
-async function refundUnusedLabels(workOrder, { includeReturn }) {
-  const unused = [
-    ["postage", workOrder.status === "label_created"],
-    ["returnPostage", includeReturn && RETURN_LABEL_STATUSES.includes(workOrder.status)],
-  ];
-  const set = {};
-  for (const [field, unshipped] of unused) {
-    if (!unshipped || workOrder[field]?.status !== "ready") continue;
-    const refundStatus = await refundLabel(workOrder[field].transactionId);
-    set[`${field}.refundStatus`] = refundStatus;
-    if (!refundStatus.startsWith("error")) set[`${field}.status`] = "refunded";
-  }
-  return set;
+// Asks for the money back on a return label (bought, so charged right away) that never shipped. The
+// inbound label needs nothing: Shippo charges it only if USPS scans it. Never throws.
+async function refundUnshippedReturnLabel(workOrder) {
+  if (workOrder.returnPostage?.status !== "ready" || !RETURN_LABEL_STATUSES.includes(workOrder.status)) return false;
+  const refundStatus = await refundLabel(workOrder.returnPostage.transactionId);
+  return !refundStatus.startsWith("error");
 }
 
 // The update is conditional on the status the rules were checked against, so two taps (or the
@@ -435,12 +427,6 @@ export async function changeStatus(accountId, workOrderNumber, { status, note = 
   if (!updated) {
     throw new StickDriftError("This work order was just changed. Reload and try again.", "conflict", 409);
   }
-  if (entry.to === "cancelled") {
-    const refunds = await refundUnusedLabels(workOrder, { includeReturn: false });
-    if (Object.keys(refunds).length) {
-      return StickDriftWorkOrder.findOneAndUpdate({ _id: updated._id, accountId }, { $set: refunds }, { new: true });
-    }
-  }
   return updated;
 }
 
@@ -455,12 +441,11 @@ export async function addNote(accountId, workOrderNumber, text, { now = new Date
 }
 
 // Permanent, from any status. The number is not reused (the counter only goes up) and the
-// customer's label link stops working.
+// customer's label link stops working. A return label that never shipped is refunded.
 export async function deleteWorkOrder(accountId, workOrderNumber) {
   const deleted = await StickDriftWorkOrder.findOneAndDelete({ accountId, workOrderNumber: normalizeNumber(workOrderNumber) });
   if (!deleted) throw notFound();
-  const refunds = await refundUnusedLabels(deleted, { includeReturn: true });
-  return { deleted: true, workOrderNumber: deleted.workOrderNumber, labelsRefunded: Object.keys(refunds).some((k) => k.endsWith(".status")) };
+  return { deleted: true, workOrderNumber: deleted.workOrderNumber, labelsRefunded: await refundUnshippedReturnLabel(deleted) };
 }
 
 export async function setReturnTracking(accountId, workOrderNumber, returnTracking) {

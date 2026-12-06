@@ -269,14 +269,16 @@ export async function buyReturnLabel(workOrder, shop, rateId) {
   return buyRate(rate, shipmentId, metadata);
 }
 
-// Asks Shippo to refund a label that will not be used. Never throws: returns the refund status, or
-// "error: ..." so the work order can record what happened.
+// Asks Shippo to refund a bought label that will not be used. Never throws: returns the refund status
+// (QUEUED, PENDING or SUCCESS), or "error: ..." when Shippo refused or couldn't be reached. Return
+// (inbound) labels can't be refunded: Shippo only charges them if USPS scans them.
 export async function refundLabel(transactionId) {
   if (!transactionId) return "";
   if (postageMode() === "fake" || transactionId.startsWith("fake_")) return "SUCCESS";
   try {
     const refund = await shippo("POST", "/refunds/", { transaction: transactionId, async: false });
-    return String(refund?.status || "QUEUED");
+    const status = String(refund?.status || "QUEUED").toUpperCase();
+    return status === "ERROR" ? "error: Shippo refused the refund" : status;
   } catch (err) {
     return `error: ${err.message}`.slice(0, 200);
   }

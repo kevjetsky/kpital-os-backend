@@ -8,7 +8,8 @@ import { CONTROLLER_MODELS, MAX_QUANTITY, SHIPPING_CHOICES, US_STATES } from "..
 const labelSchema = new mongoose.Schema(
   {
     // none: no prepaid label (postage off, or self-ship). ready: printable. failed: Shippo could not
-    // make it; the customer or the owner can try again. refunded: given back after a cancel/delete.
+    // make it; the customer or the owner can try again. refunded: only on orders from before
+    // 2026-12-06 (inbound labels are free unless scanned, so they are never refunded now).
     status: { type: String, enum: ["none", "ready", "failed", "refunded"], default: "none" },
     carrier: { type: String, default: "" },
     service: { type: String, default: "" },

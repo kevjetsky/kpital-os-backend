@@ -1,6 +1,7 @@
 // Prepaid USPS labels on Stick Drift work orders, with Shippo replaced by a stub: the inbound label is
 // a scan-based return label bought when the form is sent, the owner can buy the label back, unused
-// labels are refunded on cancel/delete, and the PDFs come through our own routes.
+// labels are never refunded (Shippo charges them only if scanned), a return label that never shipped is
+// refunded on delete, and the PDFs come through our own routes.
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from "vitest";
 import request from "supertest";
 import mongoose from "mongoose";
@@ -91,7 +92,7 @@ function stubShippo() {
     if (parsed.pathname.startsWith("/rates/")) {
       return json(200, rate("usps_ground_advantage", "6.95", parsed.pathname.split("/")[2]));
     }
-    if (parsed.pathname === "/refunds/") return json(201, { status: "QUEUED", transaction: sent.transaction });
+    if (parsed.pathname === "/refunds/") return json(201, { status: shippo.refundStatus || "QUEUED", transaction: sent.transaction });
     return json(404, { detail: "not stubbed" });
   });
 }
@@ -290,27 +291,33 @@ describe("inbound prepaid label", () => {
     expect(retry.body.message || "").not.toMatch(/address on this order/);
   });
 
-  it("refunds the unused inbound label when the order is cancelled before it arrives", async () => {
+  // Shippo charges a return label only if USPS scans it, and refuses refunds for them.
+  it("never asks Shippo to refund the inbound label, on cancel or delete", async () => {
     const { workOrderNumber } = (await pub("post").send(body())).body;
     const res = await setStatus(workOrderNumber, "cancelled");
     expect(res.status).toBe(200);
-    expect(res.body.postage).toMatchObject({ status: "refunded", refundStatus: "QUEUED" });
-    expect(shippoCalls("/refunds/")[0].body).toEqual({ transaction: "txn_1", async: false });
-  });
-
-  it("does not refund a label that was already used", async () => {
-    const { workOrderNumber } = (await pub("post").send(body())).body;
-    await setStatus(workOrderNumber, "arrived");
-    const res = await setStatus(workOrderNumber, "cancelled");
     expect(res.body.postage.status).toBe("ready");
+    expect((await admin("delete", `/${workOrderNumber}`)).body).toEqual({ deleted: true, workOrderNumber, labelsRefunded: false });
     expect(shippoCalls("/refunds/")).toHaveLength(0);
   });
 
-  it("refunds the unused label on delete", async () => {
+  it("refunds a return label that never shipped when the order is deleted", async () => {
     const { workOrderNumber } = (await pub("post").send(body())).body;
+    await setStatus(workOrderNumber, "arrived");
+    await setStatus(workOrderNumber, "repaired");
+    expect((await admin("post", `/${workOrderNumber}/return-label`).send({})).status).toBe(200);
     const res = await admin("delete", `/${workOrderNumber}`);
     expect(res.body).toEqual({ deleted: true, workOrderNumber, labelsRefunded: true });
-    expect(shippoCalls("/refunds/")).toHaveLength(1);
+    expect(shippoCalls("/refunds/").map((c) => c.body.transaction)).toEqual(["txn_2"]);
+  });
+
+  it("doesn't report a refund Shippo refused", async () => {
+    const { workOrderNumber } = (await pub("post").send(body())).body;
+    await setStatus(workOrderNumber, "arrived");
+    await setStatus(workOrderNumber, "repaired");
+    await admin("post", `/${workOrderNumber}/return-label`).send({});
+    shippo.refundStatus = "ERROR";
+    expect((await admin("delete", `/${workOrderNumber}`)).body.labelsRefunded).toBe(false);
   });
 
   it("makes fake labels without calling Shippo when STICK_DRIFT_FAKE_LABELS is on", async () => {
@@ -366,30 +373,30 @@ describe("shipping choice", () => {
     expect((await pub("get", `/${t}`)).body).toMatchObject({ shipping: "self", postage: { status: "none" } });
   });
 
-  it("lets a customer switch to shipping it themselves, cancelling the unused label", async () => {
+  it("lets a customer switch to shipping it themselves and back, keeping the one label", async () => {
     const { token: t, workOrderNumber } = (await pub("post").send(body())).body;
     const res = await pub("post", `/${t}/self-ship`).set("Origin", SITE);
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ shipping: "self", postage: { status: "refunded", amountCents: 0 } });
-    expect(shippoCalls("/refunds/")[0].body).toEqual({ transaction: "txn_1", async: false });
+    expect(res.body.shipping).toBe("self");
+    // Nothing to cancel: the label costs nothing unless USPS scans it.
+    expect(shippoCalls("/refunds/")).toHaveLength(0);
     // Asking twice changes nothing more.
     expect((await pub("post", `/${t}/self-ship`)).status).toBe(200);
-    expect(shippoCalls("/refunds/")).toHaveLength(1);
-    // And they can still change their mind back.
+    // And they can change their mind back to the same label, without buying another.
     const again = await pub("post", `/${t}/label`);
     expect(again.body).toMatchObject({ shipping: "prepaid", postage: { status: "ready" } });
-    expect((await admin("get", `/${workOrderNumber}`)).body.postage.transactionId).toBe("txn_2");
+    expect((await admin("get", `/${workOrderNumber}`)).body.postage.transactionId).toBe("txn_1");
+    expect(shippoCalls("/transactions/")).toHaveLength(1);
   });
 
-  it("switches to shipping it themselves even if Shippo won't cancel the label, and back to that same label", async () => {
+  it("switches to shipping it themselves and back even while Shippo is down", async () => {
     const { token: t, workOrderNumber } = (await pub("post").send(body())).body;
     shippo.failNetwork = true;
     const res = await pub("post", `/${t}/self-ship`);
     expect(res.status).toBe(200);
     expect(res.body.shipping).toBe("self");
-    expect((await admin("get", `/${workOrderNumber}`)).body.postage).toMatchObject({ status: "ready", refundStatus: expect.stringMatching(/^error/) });
+    expect((await admin("get", `/${workOrderNumber}`)).body.postage.status).toBe("ready");
 
-    shippo.failNetwork = false;
     const back = await pub("post", `/${t}/label`);
     expect(back.status).toBe(200);
     expect(back.body).toMatchObject({ shipping: "prepaid", postage: { status: "ready" } });
