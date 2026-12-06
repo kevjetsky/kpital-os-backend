@@ -10,7 +10,7 @@ const { default: app } = await import("../app.js");
 const { Settings } = await import("../models/Settings.js");
 const { Entry } = await import("../models/Entry.js");
 const { InventoryItem } = await import("../models/InventoryItem.js");
-const { StickDriftWorkOrder } = await import("../models/StickDriftWorkOrder.js");
+const { StickDriftWorkOrder, StickDriftCounter } = await import("../models/StickDriftWorkOrder.js");
 const { CREATE_LIMIT, READ_LIMIT } = await import("../routes/stickDrift.js");
 
 const SITE = "https://wefixstickdrift.com";
@@ -62,7 +62,8 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await mongoose.connection.dropDatabase();
-  await StickDriftWorkOrder.syncIndexes();
+  // The counter's unique index too: without it, orders placed at the same moment can draw one number.
+  await Promise.all([StickDriftWorkOrder.syncIndexes(), StickDriftCounter.syncIndexes()]);
   process.env.RECEIVING_ADDRESS = JSON.stringify(RECEIVING);
   delete process.env.PRICE_CENTS;
   account = await Settings.create({ key: "main", email: "kev@example.com", emailVerified: true, passwordHash: "x" });

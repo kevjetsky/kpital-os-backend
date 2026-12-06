@@ -9,7 +9,7 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 
 const { default: app } = await import("../app.js");
 const { Settings } = await import("../models/Settings.js");
-const { StickDriftWorkOrder } = await import("../models/StickDriftWorkOrder.js");
+const { StickDriftWorkOrder, StickDriftCounter } = await import("../models/StickDriftWorkOrder.js");
 const { setPostageFetch, parcelFor } = await import("../stickDrift/postage.js");
 const { postageMode } = await import("../stickDrift/config.js");
 
@@ -113,7 +113,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await mongoose.connection.dropDatabase();
-  await StickDriftWorkOrder.syncIndexes();
+  await Promise.all([StickDriftWorkOrder.syncIndexes(), StickDriftCounter.syncIndexes()]);
   process.env.RECEIVING_ADDRESS = JSON.stringify({ ...RECEIVING, phone: "+13465550100", email: "shop@example.com" });
   process.env.SHIPPO_API_KEY = "shippo_test_key";
   delete process.env.STICK_DRIFT_FAKE_LABELS;

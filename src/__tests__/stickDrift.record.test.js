@@ -11,7 +11,7 @@ const { Settings } = await import("../models/Settings.js");
 const { Entry } = await import("../models/Entry.js");
 const { InventoryItem } = await import("../models/InventoryItem.js");
 const { ReferenceOption } = await import("../models/ReferenceOption.js");
-const { StickDriftWorkOrder } = await import("../models/StickDriftWorkOrder.js");
+const { StickDriftWorkOrder, StickDriftCounter } = await import("../models/StickDriftWorkOrder.js");
 
 const SITE = "https://we-fix-stick-drift.com";
 const RECEIVING = { name: "We Fix Stick Drift", street: "500 Repair Ln", city: "Houston", state: "TX", zip: "77002" };
@@ -61,7 +61,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await mongoose.connection.dropDatabase();
-  await Promise.all([StickDriftWorkOrder.syncIndexes(), Entry.syncIndexes()]);
+  await Promise.all([StickDriftWorkOrder.syncIndexes(), StickDriftCounter.syncIndexes(), Entry.syncIndexes()]);
   process.env.RECEIVING_ADDRESS = JSON.stringify(RECEIVING);
   process.env.STICK_DRIFT_FAKE_LABELS = "1";
   delete process.env.SHIPPO_API_KEY;
