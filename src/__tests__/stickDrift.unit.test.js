@@ -98,6 +98,7 @@ describe("stick drift config", () => {
       state: "TX",
       zip: "77002",
       phone: "",
+      email: "",
     });
     expect(receivingAddress({})).toBeNull();
     expect(receivingAddress({ RECEIVING_ADDRESS: "{oops" })).toBeNull();
@@ -106,6 +107,12 @@ describe("stick drift config", () => {
 
   it("lists what is missing", () => {
     expect(stickDriftReadiness({})).toHaveLength(3);
+    const ready = { SITE_URL: "https://we-fix-stick-drift.com", STICK_DRIFT_ACCOUNT_ID: "64b7f0c2a1b2c3d4e5f60718" };
+    const shop = { name: "We Fix Stick Drift", street: "500 Repair Ln", city: "Houston", state: "TX", zip: "77002" };
+    // Prepaid labels on (a Shippo key) need an email on the receiving address.
+    expect(stickDriftReadiness({ ...ready, RECEIVING_ADDRESS: JSON.stringify(shop), SHIPPO_API_KEY: "k" })).toEqual(["env RECEIVING_ADDRESS has no email (USPS labels need one)"]);
+    expect(stickDriftReadiness({ ...ready, RECEIVING_ADDRESS: JSON.stringify({ ...shop, email: "shop@example.com" }), SHIPPO_API_KEY: "k" })).toEqual([]);
+    expect(stickDriftReadiness({ ...ready, RECEIVING_ADDRESS: JSON.stringify(shop) })).toEqual([]);
     expect(US_STATES).toHaveLength(51);
   });
 });

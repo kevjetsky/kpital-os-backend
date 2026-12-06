@@ -55,6 +55,7 @@ function stubShippo() {
     rates: [rate("usps_priority", "9.80"), rate("usps_ground_advantage", "7.12")],
     shipmentMessages: [],
     transactionStatus: "SUCCESS",
+    transactionMessages: [{ text: "Carrier timeout" }],
     labelDownload: 200,
     failNetwork: false,
   };
@@ -73,7 +74,7 @@ function stubShippo() {
     if (parsed.pathname === "/transactions/") {
       labels += 1;
       if (shippo.transactionStatus !== "SUCCESS") {
-        return json(201, { object_id: `txn_${labels}`, status: "ERROR", messages: [{ text: "Carrier timeout" }] });
+        return json(201, { object_id: `txn_${labels}`, status: "ERROR", messages: shippo.transactionMessages });
       }
       return json(201, {
         object_id: `txn_${labels}`,
@@ -113,7 +114,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await mongoose.connection.dropDatabase();
   await StickDriftWorkOrder.syncIndexes();
-  process.env.RECEIVING_ADDRESS = JSON.stringify({ ...RECEIVING, phone: "+13465550100" });
+  process.env.RECEIVING_ADDRESS = JSON.stringify({ ...RECEIVING, phone: "+13465550100", email: "shop@example.com" });
   process.env.SHIPPO_API_KEY = "shippo_test_key";
   delete process.env.STICK_DRIFT_FAKE_LABELS;
   delete process.env.STICK_DRIFT_PREPAID_LABELS;
@@ -151,7 +152,8 @@ describe("inbound prepaid label", () => {
     expect(shipment.auth).toBe("ShippoToken shippo_test_key");
     expect(shipment.body.extra).toEqual({ is_return: true });
     // Shippo swaps the addresses on return labels, so they go in as us -> customer.
-    expect(shipment.body.address_from).toMatchObject({ name: "We Fix Stick Drift", company: "WFSD-1001", street1: "500 Repair Ln", zip: "77002", country: "US" });
+    // USPS labels need an email on our side: Shippo refuses the label without one.
+    expect(shipment.body.address_from).toMatchObject({ name: "We Fix Stick Drift", company: "WFSD-1001", street1: "500 Repair Ln", zip: "77002", country: "US", email: "shop@example.com" });
     expect(shipment.body.address_to).toMatchObject({ name: "Jane Gamer", street1: "100 Congress Ave", street2: "Apt 4", zip: "78701", phone: "+15125550142" });
     expect(shipment.body.parcels).toEqual([{ length: "10", width: "8", height: "5", distance_unit: "in", weight: "2.5", mass_unit: "lb" }]);
 
@@ -273,6 +275,19 @@ describe("inbound prepaid label", () => {
     expect(made.status).toBe(200);
     expect(made.body.postage.status).toBe("ready");
     expect((await admin("post", `/${workOrderNumber}/label`)).status).toBe(409);
+  });
+
+  it("doesn't blame the customer's address when Shippo complains about ours", async () => {
+    shippo.transactionStatus = "ERROR";
+    shippo.transactionMessages = [{ source: "USPS", code: "user_input_problem", text: 'Attribute "address_from.email" must not be empty.' }];
+    const created = await pub("post").send(body());
+    expect(created.status).toBe(201);
+    const order = (await admin("get", `/${created.body.workOrderNumber}`)).body;
+    expect(order.postage).toMatchObject({ status: "failed", error: expect.stringMatching(/address_from\.email/) });
+
+    const retry = await pub("post", `/${created.body.token}/label`);
+    expect(retry.status).not.toBe(422);
+    expect(retry.body.message || "").not.toMatch(/address on this order/);
   });
 
   it("refunds the unused inbound label when the order is cancelled before it arrives", async () => {

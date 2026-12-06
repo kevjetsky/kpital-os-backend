@@ -41,7 +41,8 @@ export function priceCents(env = process.env) {
   return Number.isInteger(value) && value > 0 ? value : DEFAULT_PRICE_CENTS;
 }
 
-// Where customers ship controllers: RECEIVING_ADDRESS is JSON { name, street, city, state, zip, phone? }.
+// Where customers ship controllers: RECEIVING_ADDRESS is JSON { name, street, city, state, zip, phone?, email? }.
+// USPS labels from Shippo need the email (Shippo refuses the label without one).
 // Returns null when unset or incomplete, which blocks new work orders rather than printing a bad label.
 export function receivingAddress(env = process.env) {
   if (!env.RECEIVING_ADDRESS) return null;
@@ -59,6 +60,7 @@ export function receivingAddress(env = process.env) {
     state: field("state").toUpperCase(),
     zip: field("zip"),
     phone: field("phone"),
+    email: field("email"),
   };
   if (!address.street || !address.city || !US_STATES.includes(address.state) || !/^\d{5}(-\d{4})?$/.test(address.zip)) {
     return null;
@@ -100,7 +102,9 @@ export function uspsService(env = process.env) {
 export function stickDriftReadiness(env = process.env) {
   const problems = [];
   if (!siteOrigin(env)) problems.push("env SITE_URL is not set");
-  if (!receivingAddress(env)) problems.push("env RECEIVING_ADDRESS is not set or incomplete");
+  const shop = receivingAddress(env);
+  if (!shop) problems.push("env RECEIVING_ADDRESS is not set or incomplete");
+  else if (postageMode(env) === "shippo" && !shop.email) problems.push("env RECEIVING_ADDRESS has no email (USPS labels need one)");
   if (!env.STICK_DRIFT_ACCOUNT_ID || !mongoose.isValidObjectId(env.STICK_DRIFT_ACCOUNT_ID)) {
     problems.push("env STICK_DRIFT_ACCOUNT_ID is not set");
   }

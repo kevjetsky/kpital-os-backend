@@ -72,6 +72,12 @@ function messagesText(messages) {
 
 const ADDRESS_HINT = /address|street|zip|postal|city|state|not found|undeliverable|invalid/i;
 
+// Is Shippo's complaint about the customer's address (theirs to fix), rather than ours? Every label
+// goes in with our shop as address_from, so a message naming address_from is our setup, never theirs.
+function isCustomerAddressProblem(text) {
+  return ADDRESS_HINT.test(text) && !/address_from/i.test(text);
+}
+
 async function shippo(method, path, body) {
   const key = shippoApiKey();
   if (!key) throw new PostageError("Shippo is not configured (SHIPPO_API_KEY).");
@@ -90,7 +96,7 @@ async function shippo(method, path, body) {
   if (!response.ok) {
     const detail = typeof data === "object" && data ? JSON.stringify(data).slice(0, 300) : "";
     // 4xx on a shipment means Shippo rejected what we sent, which in practice is the address.
-    const kind = response.status >= 400 && response.status < 500 && ADDRESS_HINT.test(detail) ? "address" : "unavailable";
+    const kind = response.status >= 400 && response.status < 500 && isCustomerAddressProblem(detail) ? "address" : "unavailable";
     throw new PostageError(`Shippo answered ${response.status}. ${detail}`.trim(), kind);
   }
   return data;
@@ -130,7 +136,7 @@ async function createShipment({ from, to, parcel, isReturn }) {
     throw new PostageError(
       why ? `No USPS rate for this address: ${why}` : "No USPS rate for this address.",
       // No rate at all is almost always an address USPS can't deliver to.
-      "address"
+      /address_from/i.test(why) ? "unavailable" : "address"
     );
   }
   return { shipmentId: shipment.object_id || "", rate };
@@ -161,7 +167,7 @@ async function buyRate(rate, shipmentId, metadata) {
   });
   if (transaction?.status !== "SUCCESS" || !transaction.label_url) {
     const why = messagesText(transaction?.messages) || `status ${transaction?.status || "unknown"}`;
-    throw new PostageError(`Shippo couldn't make the label: ${why}`, ADDRESS_HINT.test(why) ? "address" : "unavailable");
+    throw new PostageError(`Shippo couldn't make the label: ${why}`, isCustomerAddressProblem(why) ? "address" : "unavailable");
   }
   return labelFromTransaction(transaction, rate, shipmentId);
 }
@@ -186,7 +192,16 @@ function fakeLabel(kind, workOrderNumber) {
 // Who the label is between. `shop` is receivingAddress(); the work order number rides in the company
 // line under our name, so the box says which order it is before it is opened.
 function shopParty(shop, workOrderNumber) {
-  return { name: shop.name, company: workOrderNumber, street1: shop.street, city: shop.city, state: shop.state, zip: shop.zip, phone: shop.phone };
+  return {
+    name: shop.name,
+    company: workOrderNumber,
+    street1: shop.street,
+    city: shop.city,
+    state: shop.state,
+    zip: shop.zip,
+    phone: shop.phone,
+    email: shop.email,
+  };
 }
 
 function customerParty(workOrder) {
