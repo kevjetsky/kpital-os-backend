@@ -1,5 +1,6 @@
 // Stick Drift work order workflow. The routes (and through them the MCP tools) all call into here.
-// Nothing in this module touches entries, inventory, tax or reports: Kev logs the entry by hand.
+// Nothing in this module touches entries, inventory, tax or reports: "Log record" (record.js) does,
+// when the owner taps it.
 import crypto from "node:crypto";
 import { StickDriftWorkOrder, nextWorkOrderNumber } from "../models/StickDriftWorkOrder.js";
 import { postageMode, priceCents, receivingAddress, stickDriftAccountId } from "./config.js";
@@ -21,6 +22,21 @@ const MAX_LIST = 200;
 
 function notFound() {
   return new StickDriftError("Work order not found.", "not_found", 404);
+}
+
+// Someone else changed the label between our read and our write (a double tap, or another tab).
+function labelChanged() {
+  return new StickDriftError("This label was just changed. Reload and try again.", "conflict", 409);
+}
+
+// Work order numbers as stored: "wfsd-1001 " -> "WFSD-1001".
+function normalizeNumber(workOrderNumber) {
+  return String(workOrderNumber || "").trim().toUpperCase();
+}
+
+// Matches the inbound label state a change started from, so two taps can't both apply it.
+function postageStatusIs(status) {
+  return status === "none" ? { $in: ["none", null] } : status;
 }
 
 function escapeRegex(value) {
@@ -98,7 +114,7 @@ export async function createWorkOrder(input, { now = new Date() } = {}) {
 }
 
 // What the website and the app show about a label: never the Shippo link or ids.
-export function labelSummary(label, quantity) {
+function labelSummary(label, quantity) {
   const status = label?.status || "none";
   return {
     status,
@@ -181,18 +197,18 @@ export async function selfShipByToken(token) {
       accountId: workOrder.accountId,
       status: "label_created",
       shipping: { $ne: "self" },
-      "postage.status": before === "none" ? { $in: ["none", null] } : before,
+      "postage.status": postageStatusIs(before),
     },
     { $set: set },
     { new: true }
   );
-  if (!updated) throw new StickDriftError("This label was just changed. Reload and try again.", "conflict", 409);
+  if (!updated) throw labelChanged();
   return updated;
 }
 
 // A label the order is using. A customer who switched to shipping it themselves isn't, even when
-// Shippo wouldn't cancel the label.
-function hasWorkingLabel(workOrder) {
+// Shippo wouldn't cancel the label. Its postage is the one that goes on the invoice.
+export function hasWorkingLabel(workOrder) {
   return workOrder.postage?.status === "ready" && workOrder.shipping !== "self";
 }
 
@@ -205,7 +221,7 @@ async function makeInboundLabel(workOrder, { now, throwOnAddress }) {
       { $set: { shipping: "prepaid" } },
       { new: true }
     );
-    if (!updated) throw new StickDriftError("This label was just changed. Reload and try again.", "conflict", 409);
+    if (!updated) throw labelChanged();
     return updated;
   }
   const before = workOrder.postage?.status || "none";
@@ -214,11 +230,11 @@ async function makeInboundLabel(workOrder, { now, throwOnAddress }) {
   const postage = workOrder.postage?.toObject ? workOrder.postage.toObject() : workOrder.postage;
   // Asking for a label (customer or owner) makes it a prepaid order, even if this attempt failed.
   const updated = await StickDriftWorkOrder.findOneAndUpdate(
-    { _id: workOrder._id, accountId: workOrder.accountId, "postage.status": before === "none" ? { $in: ["none", null] } : before },
+    { _id: workOrder._id, accountId: workOrder.accountId, "postage.status": postageStatusIs(before) },
     { $set: { postage, shipping: "prepaid" } },
     { new: true }
   );
-  if (!updated) throw new StickDriftError("This label was just changed. Reload and try again.", "conflict", 409);
+  if (!updated) throw labelChanged();
   return updated;
 }
 
@@ -254,10 +270,7 @@ export async function getWorkOrderByToken(token) {
 // ─── Owner ──────────────────────────────────────────────────────────────────
 
 export async function getWorkOrder(accountId, workOrderNumber) {
-  const workOrder = await StickDriftWorkOrder.findOne({
-    accountId,
-    workOrderNumber: String(workOrderNumber || "").trim().toUpperCase(),
-  });
+  const workOrder = await StickDriftWorkOrder.findOne({ accountId, workOrderNumber: normalizeNumber(workOrderNumber) });
   if (!workOrder) throw notFound();
   return workOrder;
 }
@@ -392,16 +405,16 @@ export async function ownerReturnLabelPdf(accountId, workOrderNumber) {
 // Gives back labels that will not be used: the inbound one while the controller was never sent, and
 // a return label that never shipped. Records the outcome on the work order; never throws.
 async function refundUnusedLabels(workOrder, { includeReturn }) {
+  const unused = [
+    ["postage", workOrder.status === "label_created"],
+    ["returnPostage", includeReturn && RETURN_LABEL_STATUSES.includes(workOrder.status)],
+  ];
   const set = {};
-  if (workOrder.postage?.status === "ready" && workOrder.status === "label_created") {
-    const refundStatus = await refundLabel(workOrder.postage.transactionId);
-    set["postage.refundStatus"] = refundStatus;
-    if (!refundStatus.startsWith("error")) set["postage.status"] = "refunded";
-  }
-  if (includeReturn && workOrder.returnPostage?.status === "ready" && RETURN_LABEL_STATUSES.includes(workOrder.status)) {
-    const refundStatus = await refundLabel(workOrder.returnPostage.transactionId);
-    set["returnPostage.refundStatus"] = refundStatus;
-    if (!refundStatus.startsWith("error")) set["returnPostage.status"] = "refunded";
+  for (const [field, unshipped] of unused) {
+    if (!unshipped || workOrder[field]?.status !== "ready") continue;
+    const refundStatus = await refundLabel(workOrder[field].transactionId);
+    set[`${field}.refundStatus`] = refundStatus;
+    if (!refundStatus.startsWith("error")) set[`${field}.status`] = "refunded";
   }
   return set;
 }
@@ -433,7 +446,7 @@ export async function changeStatus(accountId, workOrderNumber, { status, note = 
 
 export async function addNote(accountId, workOrderNumber, text, { now = new Date() } = {}) {
   const updated = await StickDriftWorkOrder.findOneAndUpdate(
-    { accountId, workOrderNumber: String(workOrderNumber || "").trim().toUpperCase() },
+    { accountId, workOrderNumber: normalizeNumber(workOrderNumber) },
     { $push: { notes: { text, at: now } } },
     { new: true, runValidators: true }
   );
@@ -444,10 +457,7 @@ export async function addNote(accountId, workOrderNumber, text, { now = new Date
 // Permanent, from any status. The number is not reused (the counter only goes up) and the
 // customer's label link stops working.
 export async function deleteWorkOrder(accountId, workOrderNumber) {
-  const deleted = await StickDriftWorkOrder.findOneAndDelete({
-    accountId,
-    workOrderNumber: String(workOrderNumber || "").trim().toUpperCase(),
-  });
+  const deleted = await StickDriftWorkOrder.findOneAndDelete({ accountId, workOrderNumber: normalizeNumber(workOrderNumber) });
   if (!deleted) throw notFound();
   const refunds = await refundUnusedLabels(deleted, { includeReturn: true });
   return { deleted: true, workOrderNumber: deleted.workOrderNumber, labelsRefunded: Object.keys(refunds).some((k) => k.endsWith(".status")) };
@@ -455,7 +465,7 @@ export async function deleteWorkOrder(accountId, workOrderNumber) {
 
 export async function setReturnTracking(accountId, workOrderNumber, returnTracking) {
   const updated = await StickDriftWorkOrder.findOneAndUpdate(
-    { accountId, workOrderNumber: String(workOrderNumber || "").trim().toUpperCase() },
+    { accountId, workOrderNumber: normalizeNumber(workOrderNumber) },
     { $set: { returnTracking } },
     { new: true, runValidators: true }
   );

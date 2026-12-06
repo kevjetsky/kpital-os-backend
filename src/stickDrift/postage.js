@@ -15,8 +15,8 @@ const TIMEOUT_MS = 25_000;
 const FAKE_AMOUNT_CENTS = 712;
 
 export class PostageError extends Error {
-  // kind: "address" (Shippo could not ship to/from the address: the customer should fix it),
-  // "unavailable" (Shippo down, misconfigured or refused: try again later).
+  // kind: "address" (USPS can't ship to the customer's address: the customer should fix it),
+  // "unavailable" (Shippo down, our setup, or refused: fix it or try again later).
   constructor(message, kind = "unavailable") {
     super(message);
     this.kind = kind;

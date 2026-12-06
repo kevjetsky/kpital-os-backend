@@ -10,7 +10,7 @@ import { StickDriftWorkOrder } from "../models/StickDriftWorkOrder.js";
 import { createEntryRecord } from "../controllers/entriesController.js";
 import { PAYMENT_METHODS } from "../constants.js";
 import { chicagoDateString } from "../slotFinder/time.js";
-import { getWorkOrder } from "./service.js";
+import { getWorkOrder, hasWorkingLabel } from "./service.js";
 import { StickDriftError } from "./statusMachine.js";
 
 // Once it's fixed: from "repaired" on, cancelled orders never.
@@ -22,11 +22,6 @@ const LOCK_MS = 60 * 1000;
 const FALLBACK_SERVICE_NAME = "Stick drift repair (mail-in)";
 
 const toDollars = (cents) => Math.round(Number(cents) || 0) / 100;
-
-// The prepaid label the customer used (one they switched away from doesn't count).
-function usedPrepaidLabel(workOrder) {
-  return workOrder.postage?.status === "ready" && workOrder.shipping !== "self";
-}
 
 function formatPhone(e164) {
   const digits = String(e164 || "").replace(/\D/g, "");
@@ -94,7 +89,7 @@ function recordLines(workOrder, service) {
       unitPrice: toDollars(workOrder.priceCents / quantity),
     },
   ];
-  if (usedPrepaidLabel(workOrder)) {
+  if (hasWorkingLabel(workOrder)) {
     lines.push({ name: "USPS postage to us (prepaid label)", quantity: 1, unitPrice: toDollars(workOrder.postage.amountCents) });
   }
   return lines;
@@ -103,7 +98,7 @@ function recordLines(workOrder, service) {
 // What the owner pays out on this order besides parts: the prepaid postage (billed by Shippo when
 // scanned, and charged back to the customer on the invoice) and the return label bought in the app.
 function postageExpenseCents(workOrder) {
-  const inbound = usedPrepaidLabel(workOrder) ? workOrder.postage.amountCents || 0 : 0;
+  const inbound = hasWorkingLabel(workOrder) ? workOrder.postage.amountCents || 0 : 0;
   const outbound = workOrder.returnPostage?.status === "ready" ? workOrder.returnPostage.amountCents || 0 : 0;
   return inbound + outbound;
 }
