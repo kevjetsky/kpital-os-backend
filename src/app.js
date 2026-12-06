@@ -21,6 +21,7 @@ import metaRouter from "./routes/meta.js";
 import slotFinderRouter from "./routes/slotFinder.js";
 import bookingsRouter from "./routes/bookings.js";
 import publicBookingRouter from "./booking/routes.js";
+import { publicStickDriftRouter, adminStickDriftRouter } from "./routes/stickDrift.js";
 import { trustAppEngineProxy } from "./middleware/clientIp.js";
 
 const DEFAULT_ALLOWED_ORIGINS = ["http://localhost:3000"];
@@ -80,6 +81,8 @@ app.use(morgan("combined"));
 // The We-Fix-Consoles booking page calls this from its own origin, so it has
 // its own CORS (website origins, no cookies) and comes before the app's.
 app.use("/api/public/booking", publicBookingRouter);
+// Same for the We Fix Stick Drift site (SITE_URL): its router has its own CORS, body limit and rate limit.
+app.use("/api/public/stick-drift", publicStickDriftRouter);
 app.use(
   cors({
     origin(origin, callback) {
@@ -120,6 +123,7 @@ app.use("/api/geo", geoRouter);
 app.use("/api/business-profile", businessProfileRouter);
 app.use("/api/slot-finder", slotFinderRouter);
 app.use("/api/bookings", bookingsRouter);
+app.use("/api/stick-drift", adminStickDriftRouter);
 
 if (process.env.SENTRY_DSN) {
   const Sentry = await import("@sentry/node");

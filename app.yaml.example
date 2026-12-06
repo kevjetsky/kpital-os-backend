@@ -43,3 +43,22 @@ env_variables:
   GOOGLE_CALENDAR_ACCOUNT_ID: "your-account-object-id"
   # A key restricted to the Routes API.
   GOOGLE_MAPS_API_KEY: "your-routes-api-key"
+  # We Fix Stick Drift mail-in work orders (/api/public/stick-drift, /api/stick-drift).
+  # SITE_URL is the only browser origin allowed to call the public endpoints.
+  SITE_URL: "https://we-fix-stick-drift.com"
+  # Pre-tax price per controller, in cents (default 4000 = $40).
+  PRICE_CENTS: "4000"
+  # Where customers ship controllers: the ship-to on every label. phone is optional
+  # and only goes to USPS, never to the website.
+  RECEIVING_ADDRESS: '{"name":"We Fix Stick Drift","street":"123 Main St","city":"Houston","state":"TX","zip":"77002","phone":"+15555550100"}'
+  # The account (Settings _id) that owns work orders created from the website.
+  STICK_DRIFT_ACCOUNT_ID: "your-account-object-id"
+  # Prepaid USPS labels through Shippo. With a key, every new work order gets a
+  # scan-based return label (free unless USPS scans it; its price goes on the
+  # customer's invoice) and the owner can buy the label back from the app.
+  # Without a key (or with STICK_DRIFT_PREPAID_LABELS "false") customers get the
+  # plain address label and pay postage at the counter.
+  SHIPPO_API_KEY: "shippo_live_or_test_token"
+  # STICK_DRIFT_PREPAID_LABELS: "false"
+  # Trials only: made-up labels that never reach Shippo and cost nothing.
+  # STICK_DRIFT_FAKE_LABELS: "1"
