@@ -1932,20 +1932,20 @@ export const getOne = asyncHandler(async (req, res) => {
   return res.json(withLinks);
 });
 
-export const create = asyncHandler(async (req, res) => {
-  const input = await resolveEntryInput(req.accountId, req.body ?? {});
-  if (input.error) {
-    return res.status(400).json({ message: input.error });
-  }
+// Creates a record exactly as the record form does (invoice number, warranty, customer, parts), so
+// other features can log one too, such as Stick Drift's "Log record". Returns { entry } or { error }.
+export async function createEntryRecord(accountId, body) {
+  const input = await resolveEntryInput(accountId, body ?? {});
+  if (input.error) return { error: input.error };
   const { values } = input;
 
   // A record can be booked straight to Completed/Paid (walk-in paid on the
   // spot), so the warranty has to be assigned here too, not only on update.
-  const account = await Settings.findById(req.accountId).select("sms").lean();
+  const account = await Settings.findById(accountId).select("sms").lean();
   const warranty = { warrantyNumber: "", warrantyStartsAt: null, warrantyEndsAt: null };
   if (isCompletionStatus(values.status)) {
     const draft = { type: values.type, warrantyNumber: "" };
-    await assignWarrantyOnCompletion(req.accountId, draft, account?.sms);
+    await assignWarrantyOnCompletion(accountId, draft, account?.sms);
     warranty.warrantyNumber = draft.warrantyNumber;
     warranty.warrantyStartsAt = draft.warrantyStartsAt || null;
     warranty.warrantyEndsAt = draft.warrantyEndsAt || null;
@@ -1953,15 +1953,23 @@ export const create = asyncHandler(async (req, res) => {
 
   let entry;
   await withTransaction(async (session) => {
-    const invoiceNumber = await invoiceNumberFor(req.accountId, values.type, session);
-    [entry] = await Entry.create([{ accountId: req.accountId, ...values, ...warranty, invoiceNumber }], { session });
-    await reconcileInventoryUsage(req.accountId, [], values.inventoryUsage, `Used on record ${entry._id}`, session);
+    const invoiceNumber = await invoiceNumberFor(accountId, values.type, session);
+    [entry] = await Entry.create([{ accountId, ...values, ...warranty, invoiceNumber }], { session });
+    await reconcileInventoryUsage(accountId, [], values.inventoryUsage, `Used on record ${entry._id}`, session);
   });
 
   if (isCompletionStatus(values.status)) {
-    await dispatchWarrantySms(req.accountId, entry);
+    await dispatchWarrantySms(accountId, entry);
   }
 
+  return { entry };
+}
+
+export const create = asyncHandler(async (req, res) => {
+  const { entry, error } = await createEntryRecord(req.accountId, req.body);
+  if (error) {
+    return res.status(400).json({ message: error });
+  }
   return res.status(201).json(entry);
 });
 

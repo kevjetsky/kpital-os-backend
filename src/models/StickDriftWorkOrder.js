@@ -80,6 +80,14 @@ const stickDriftWorkOrderSchema = new mongoose.Schema(
     returnPostage: { type: labelSchema, default: () => ({}) },
     // Set while a return label is being bought, so two taps cannot buy two.
     returnLabelBuyingAt: { type: Date, default: null },
+    // The record (job) logged for this order with "Log record", so it is logged once.
+    record: {
+      entryId: { type: mongoose.Schema.Types.ObjectId, default: null },
+      invoiceNumber: { type: String, default: "" },
+      loggedAt: { type: Date, default: null },
+    },
+    // Set while the record is being logged, so two taps cannot log two.
+    recordLoggingAt: { type: Date, default: null },
     notes: [
       {
         _id: false,

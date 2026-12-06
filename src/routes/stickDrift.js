@@ -19,6 +19,7 @@ import {
 import { STICK_DRIFT_STATUSES, StickDriftError } from "../stickDrift/statusMachine.js";
 import { PostageError } from "../stickDrift/postage.js";
 import * as stickDrift from "../stickDrift/service.js";
+import { logRecord, recordPreview } from "../stickDrift/record.js";
 
 // ─── Shared ─────────────────────────────────────────────────────────────────
 
@@ -220,6 +221,25 @@ adminStickDriftRouter.post(
   validate(z.object({ rateId: z.string().trim().max(64).optional().default("") })),
   handler(async (req, res) => {
     res.json(await stickDrift.ownerBuyReturnLabel(req.accountId, req.params.workOrderNumber, req.body));
+  })
+);
+
+// "Log record": what it will save, then save it as a Repair record (once per order).
+adminStickDriftRouter.get("/work-orders/:workOrderNumber/record", handler(async (req, res) => {
+  res.json(await recordPreview(req.accountId, req.params.workOrderNumber));
+}));
+
+adminStickDriftRouter.post(
+  "/work-orders/:workOrderNumber/record",
+  validate(
+    z.object({
+      inventoryItemId: z.string().trim().regex(/^[a-f0-9]{24}$/i, "Choose a part from inventory.").nullable().optional().default(null),
+      partsQuantity: z.number().int().min(1).max(500).optional(),
+      paymentMethod: z.string().trim().max(30).optional().default(""),
+    })
+  ),
+  handler(async (req, res) => {
+    res.status(201).json(await logRecord(req.accountId, req.params.workOrderNumber, req.body));
   })
 );
 
