@@ -29,8 +29,9 @@ Routes import from the controller, so moving a handler between files never chang
 | `src/entries/` | Records (jobs, sales, expenses, refunds, payments). `handlers/` holds one file per endpoint group. `input/` turns a request body into a record, one concern per file (customer, line items, money, tax rate, refund, status...), joined by `input/resolveEntryInput.js`. |
 | `src/referenceOptions/` | Customers, businesses and products/services: field rules per kind, and the handlers. |
 | `src/booking/` | The public booking site. `handlers/` holds the endpoints, `http/` the request plumbing (CORS, guards, errors), `notify/` the emails, SMS and calendar files. |
-| `src/stickDrift/` | We Fix Stick Drift mail-in orders. `workOrders/` holds the owner, website and label endpoints, and `statusMachine.js` the allowed status moves. |
-| `src/slotFinder/`, `src/insights/` | Slot search and route/area insights. |
+| `src/stickDrift/` | We Fix Stick Drift mail-in orders. `workOrders/` holds the owner, website and label endpoints, `statusMachine.js` the allowed status moves, and `postage/` the Shippo calls behind `postage.js`. |
+| `src/auth/`, `src/inventory/`, `src/recurring/` | Sign-in, inventory and recurring templates. Each has `handlers/` (one endpoint group per file) plus its shared rules (`verificationCode.js`, `schedule.js`). |
+| `src/slotFinder/`, `src/insights/` | Slot search (`findSlots.js` for one day, `searchDays.js` for several, `dayBookings.js` and `slotMath.js` for the helpers) and route/area insights. |
 | `src/utils/` | Shared helpers, one topic per file (money, dates, auth, accounts, contacts, values). `src/utils.js` re-exports them all, so `import { … } from "../utils.js"` keeps working. |
 | `src/middleware/` | Express middleware. |
 | `src/models/` | One Mongoose model per file. `tenantGuard.js` stops a query that forgot its `accountId` from reaching other accounts' data. |
