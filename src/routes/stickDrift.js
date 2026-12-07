@@ -20,6 +20,7 @@ import { STICK_DRIFT_STATUSES, StickDriftError } from "../stickDrift/statusMachi
 import { PostageError } from "../stickDrift/postage.js";
 import * as stickDrift from "../stickDrift/service.js";
 import { logRecord, recordPreview } from "../stickDrift/record.js";
+import { suggestReturnAddresses } from "../stickDrift/addressSuggestions.js";
 
 // ─── Shared ─────────────────────────────────────────────────────────────────
 
@@ -119,6 +120,8 @@ function limiter(limit) {
 
 export const CREATE_LIMIT = 10;
 export const READ_LIMIT = 60;
+// Suggestions follow the customer's typing, a lookup every pause.
+export const SUGGEST_LIMIT = 150;
 
 publicStickDriftRouter.post(
   "/work-orders",
@@ -152,6 +155,18 @@ publicStickDriftRouter.post("/work-orders/:token/label", limiter(CREATE_LIMIT), 
 publicStickDriftRouter.post("/work-orders/:token/self-ship", limiter(CREATE_LIMIT), handler(async (req, res) => {
   res.json(stickDrift.labelView(await stickDrift.selfShipByToken(req.params.token)));
 }));
+
+// Return-address suggestions as the customer types (free lookups, nationwide).
+publicStickDriftRouter.post(
+  "/address-suggestions",
+  limiter(SUGGEST_LIMIT),
+  express.json({ limit: "2kb" }),
+  validate(z.object({ q: z.string().max(200).optional().default("") })),
+  handler(async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.json(await suggestReturnAddresses(req.body.q));
+  })
+);
 
 // ─── Admin router: /api/stick-drift (owner bearer auth) ─────────────────────
 

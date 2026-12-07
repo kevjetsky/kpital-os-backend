@@ -10,6 +10,8 @@
 //
 // Every call is best-effort: a slow or failing service returns nothing and the
 // record is saved with whatever the address text itself says.
+import { US_STATE_CODES } from "./usStates.js";
+
 const PHOTON_URL = "https://photon.komoot.io";
 const CENSUS_URL = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress";
 const USER_AGENT = "KpitalOS/1.0 (address lookup)";
@@ -74,12 +76,11 @@ export function clearGeoCache() {
   cache.clear();
 }
 
-const STATE_CODES = { texas: "TX", louisiana: "LA", oklahoma: "OK", arkansas: "AR", "new mexico": "NM" };
 
 function stateCode(value) {
   const text = String(value || "").trim();
   if (/^[A-Za-z]{2}$/.test(text)) return text.toUpperCase();
-  return STATE_CODES[text.toLowerCase()] || text;
+  return US_STATE_CODES[text.toLowerCase()] || text;
 }
 
 // Street words that read wrong in plain title case.
@@ -140,12 +141,15 @@ function toStreetSuggestion(feature, houseNumber) {
   };
 }
 
-async function streetSuggestions(text) {
+// Nationwide searches all of the US with no lean towards the business; the
+// default stays in the box around where the business works.
+async function streetSuggestions(text, { nationwide = false } = {}) {
   const [houseNumber, street] = splitHouseNumber(text);
   if (street.trim().length < 3) return [];
 
   const { lat, lon, bbox } = geoConfig();
-  const params = new URLSearchParams({ q: street.trim(), lat: String(lat), lon: String(lon), limit: "10", lang: "en", bbox });
+  const area = nationwide ? {} : { lat: String(lat), lon: String(lon), bbox };
+  const params = new URLSearchParams({ q: street.trim(), limit: "10", lang: "en", ...area });
   const data = await getJson(`${PHOTON_URL}/api/?${params}`, 4000, { retries: 1 });
 
   const seen = new Set();
@@ -201,15 +205,16 @@ export function metresBetween(a, b) {
 /**
  * The exact ZIP code, city and coordinates of an address, or null when it
  * cannot be placed (too little to go on, no such address, or the lookup is
- * down). An address typed with no city or ZIP is tried in the default city.
+ * down). An address typed with no city or ZIP is tried in the default city,
+ * unless the lookup is nationwide.
  */
-export async function resolveAddress(address) {
+export async function resolveAddress(address, { nationwide = false } = {}) {
   const text = String(address || "").trim().replace(/\s+/g, " ");
   if (text.length < 6 || !/^\d/.test(text) || !/[A-Za-z]{2}/.test(text) || !lookupEnabled()) return null;
 
-  return cached(`r:${text.toLowerCase()}`, async () => {
+  return cached(`r${nationwide ? "us" : ""}:${text.toLowerCase()}`, async () => {
     const asTyped = await censusMatch(text);
-    if (asTyped) return asTyped;
+    if (asTyped || nationwide) return asTyped;
     const namesPlace = text.includes(",") || /\b\d{5}(-\d{4})?\s*$/.test(text);
     return namesPlace ? null : censusMatch(`${text}, ${geoConfig().defaultCity}`);
   });
@@ -221,12 +226,12 @@ export async function resolveAddress(address) {
  * the form asks for the exact address (resolveAddress) alongside and never waits
  * on this. Never throws; [] when there is nothing to offer.
  */
-export async function autocomplete(query) {
+export async function autocomplete(query, { nationwide = false } = {}) {
   const text = String(query || "").trim().replace(/\s+/g, " ");
   if (text.length < 4 || !lookupEnabled()) return [];
 
-  const streets = await cached(`a:${text.toLowerCase()}`, async () => {
-    const found = await streetSuggestions(text);
+  const streets = await cached(`a${nationwide ? "us" : ""}:${text.toLowerCase()}`, async () => {
+    const found = await streetSuggestions(text, { nationwide });
     return found.length > 0 ? found : null;
   });
   return (streets || []).slice(0, 5);
