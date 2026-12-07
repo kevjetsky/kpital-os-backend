@@ -1,6 +1,5 @@
 import { computeAmounts, roundMoney } from "../../utils.js";
 import { ENTRY_TYPES, SALES_TAX_RATE } from "../../constants.js";
-import { bodyHas } from "../body.js";
 import { assertInventoryUsageAvailable } from "../inventoryUsage.js";
 import { resolveAddressFields } from "./address.js";
 import { resolveB2BFields } from "./b2b.js";
@@ -21,13 +20,6 @@ function readTypeAndDate(body, existing) {
   const date = body.date ? new Date(body.date) : existing ? existing.date : new Date(NaN);
   if (Number.isNaN(date.getTime())) return { error: "Invalid date." };
   return { type, date, error: null };
-}
-
-// The warranty text asks for a review, which reads oddly sent to a store on
-// every unit, so a new B2B record stays quiet unless the request says otherwise.
-function readSuppressSms(body, { existing, isB2B }) {
-  if (bodyHas(body, "suppressSms")) return Boolean(body.suppressSms);
-  return existing ? !!existing.suppressSms : isB2B;
 }
 
 // The B2B fields as they are stored on the record.
@@ -74,7 +66,6 @@ export async function resolveEntryInput(accountId, body, { existing = null, entr
   if (callback.error) return fail(callback.error);
   const b2b = await resolveB2BFields(accountId, body, { type, date, existing });
   if (b2b.error) return fail(b2b.error);
-  const suppressSms = readSuppressSms(body, { existing, isB2B: b2b.isB2B });
 
   const payment = resolvePaymentMethod(body, { status: statuses.status, existing });
   if (payment.error) return fail(payment.error);
@@ -135,8 +126,7 @@ export async function resolveEntryInput(accountId, body, { existing = null, entr
       category: text.category,
       isWarrantyCallback: callback.isWarrantyCallback,
       callbackOf: callback.callbackOf,
-      callbackReason: callback.callbackReason,
-      suppressSms
+      callbackReason: callback.callbackReason
     }
   };
 }

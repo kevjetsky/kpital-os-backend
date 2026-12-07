@@ -130,7 +130,6 @@ const entrySchema = new mongoose.Schema(
     // Stored on the record rather than being a decision made at save time
     // because the text fires when the job first reaches Completed/Paid, which
     // is often a later save than the one where the box was ticked.
-    suppressSms: { type: Boolean, default: false },
     // How this record was (or will be) paid. Must be set once the record is Paid.
     paymentMethod: { type: String, default: "", trim: true },
     payments: [

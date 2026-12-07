@@ -18,7 +18,7 @@ export function normalizePhoneKey(value) {
   return digits;
 }
 
-// E.164 for US numbers, which is what every SMS provider expects. Returns "" if
+// E.164 for US numbers (+15125550142). Returns "" if
 // the number isn't a plausible US 10-digit line, so callers can skip rather than
 // hand the carrier something it will reject and bill for.
 export function toE164US(value) {

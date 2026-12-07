@@ -49,15 +49,8 @@ export const MAX_PAYMENT_TERMS_DAYS = 365;
 export const CERT_EXPIRY_WARNING_DAYS = 30;
 // How long after a repair a returning customer counts as a warranty callback.
 export const WARRANTY_DAYS = 40;
-// The message a customer gets when their repair is finished. Kept here rather
-// than inline in the schema so the settings screen can offer it as a one-tap
-// reset without the frontend keeping its own copy that can drift.
-//
-// Deliberately 150 GSM-7 characters with a real warranty code and review link
-// substituted in — one segment, one charge. Lengthening it past 160 doubles the
-// per-text cost, so check the segment counter in Settings before editing.
-export const DEFAULT_WARRANTY_SMS_TEMPLATE =
-  "Hey! {business} here. Warranty #: {warranty}.\nIf you had a good experience, a quick Google review helps a ton: {review}";
+// Record types that get a warranty code and window when the job is finished.
+export const WARRANTY_ENTRY_TYPES = ["Repair"];
 export const PRODUCT_SERVICE_TYPES = ["product", "service"];
 export const AUTH_COOKIE_NAME = process.env.AUTH_COOKIE_NAME || "kpital_token";
 export const COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;

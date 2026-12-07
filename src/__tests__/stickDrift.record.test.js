@@ -138,7 +138,6 @@ describe("log record", () => {
       customerAddress: "",
       deviceModel: "PS5 DualSense",
       problemReported: "Stick drift",
-      suppressSms: true,
       productServiceOptionId: service._id,
     });
     expect(entry.expense).toBeCloseTo(12.2, 2);

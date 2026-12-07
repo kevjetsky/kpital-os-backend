@@ -162,9 +162,7 @@ describe("GET /api/backup", () => {
     expect(res.body.counts).toMatchObject({
       entries: 1,
       recurringEntries: 1,
-      taxRemittances: 1,
-      smsMessages: 0,
-      smsOptOuts: 0
+      taxRemittances: 1
     });
     expect(res.body.entries[0].income).toBe(100);
     expect(res.body.taxRemittances[0].amount).toBe(10);

@@ -1,12 +1,11 @@
 import { Entry } from "../models/Entry.js";
 import { nextInvoiceNumber } from "../models/InvoiceCounter.js";
-import { isCompletionStatus } from "../services/warrantySmsService.js";
 import { deleteReceipt } from "../services/receiptService.js";
 import { withTransaction } from "../utils.js";
 import { INVOICED_ENTRY_TYPES } from "../constants.js";
 import { resolveEntryInput } from "./input/resolveEntryInput.js";
 import { reconcileInventoryUsage } from "./inventoryUsage.js";
-import { assignWarrantyOnCompletion, dispatchWarrantySms, smsSettingsFor } from "./warranty.js";
+import { assignWarrantyOnCompletion, isCompletionStatus } from "./warranty.js";
 
 // Taken inside the save's transaction, so a save that fails gives its number
 // back instead of leaving a gap.
@@ -17,10 +16,9 @@ const invoiceNumberFor = (accountId, type, session) =>
 // spot), so the warranty has to be assigned on create too, not only on update.
 async function warrantyForNewRecord(accountId, values) {
   const warranty = { warrantyNumber: "", warrantyStartsAt: null, warrantyEndsAt: null };
-  const smsSettings = await smsSettingsFor(accountId);
   if (!isCompletionStatus(values.status)) return warranty;
   const draft = { type: values.type, warrantyNumber: "" };
-  await assignWarrantyOnCompletion(accountId, draft, smsSettings);
+  await assignWarrantyOnCompletion(accountId, draft);
   return {
     warrantyNumber: draft.warrantyNumber,
     warrantyStartsAt: draft.warrantyStartsAt || null,
@@ -43,20 +41,11 @@ export async function createEntryRecord(accountId, body) {
     await reconcileInventoryUsage(accountId, [], values.inventoryUsage, `Used on record ${entry._id}`, session);
   });
 
-  if (isCompletionStatus(values.status)) {
-    await dispatchWarrantySms(accountId, entry);
-  }
-
   return { entry };
 }
 
 // Applies an edit to a loaded record and saves it. Returns { entry } or { error }.
 export async function updateEntryRecord(accountId, existing, body, entryId = String(existing._id)) {
-  // Captured before the document is mutated below: this is the only point at
-  // which the pre-update status is still readable, and it decides whether this
-  // save is the transition that starts the warranty.
-  const wasComplete = isCompletionStatus(existing.status);
-
   const input = await resolveEntryInput(accountId, body ?? {}, { existing, entryId });
   if (input.error) return { error: input.error };
   const { values, previousUsage } = input;
@@ -65,18 +54,14 @@ export async function updateEntryRecord(accountId, existing, body, entryId = Str
   if (String(existing.dueDate || "") !== String(values.dueDate || "")) {
     existing.overdueNotified = false;
   }
-  // suppressSms is applied before the dispatch below, so unticking the box on
-  // the same save that completes the job lets the text go out.
   Object.assign(existing, values);
 
-  const nowComplete = isCompletionStatus(existing.status);
-  const smsSettings = await smsSettingsFor(accountId);
-  if (nowComplete) {
+  if (isCompletionStatus(existing.status)) {
     // Runs on any save while complete, not just the transition, so a record
     // that was completed before this feature existed picks up a warranty code
     // the next time it is touched. assignWarrantyOnCompletion is a no-op once
     // a code exists, so the number and dates never move.
-    await assignWarrantyOnCompletion(accountId, existing, smsSettings);
+    await assignWarrantyOnCompletion(accountId, existing);
   }
 
   await withTransaction(async (session) => {
@@ -88,13 +73,6 @@ export async function updateEntryRecord(accountId, existing, body, entryId = Str
     await existing.save({ session });
     await reconcileInventoryUsage(accountId, previousUsage, values.inventoryUsage, `Updated record ${existing._id}`, session);
   });
-
-  // Only the crossing into a finished status texts the customer. Later edits to
-  // an already-complete record must stay silent; the SmsMessage unique index is
-  // the backstop if this condition is ever wrong.
-  if (nowComplete && !wasComplete) {
-    await dispatchWarrantySms(accountId, existing);
-  }
 
   return { entry: existing };
 }

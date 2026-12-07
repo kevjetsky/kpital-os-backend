@@ -17,7 +17,7 @@ src/controllers/<area>Controller.js   thin barrel: re-exports the handlers below
 src/<feature>/handlers/*.js     reads req, calls the feature's rules, writes res
 src/<feature>/*.js              the business rules (pure where possible)
 src/models/*.js                 Mongoose schemas
-src/services/*.js               outside services (email, SMS, storage, calendar, maps)
+src/services/*.js               outside services (email, storage, calendar, maps)
 ```
 
 Routes import from the controller, so moving a handler between files never changes a route.
@@ -35,7 +35,7 @@ Routes import from the controller, so moving a handler between files never chang
 | `src/utils/` | Shared helpers, one topic per file (money, dates, auth, accounts, contacts, values). `src/utils.js` re-exports them all, so `import { … } from "../utils.js"` keeps working. |
 | `src/middleware/` | Express middleware. |
 | `src/models/` | One Mongoose model per file. `tenantGuard.js` stops a query that forgot its `accountId` from reaching other accounts' data. |
-| `src/services/` | One outside service per file (email, SMS, storage, calendar, maps, push). |
+| `src/services/` | One outside service per file (email, storage, calendar, maps, push). |
 
 ## Adding an endpoint
 

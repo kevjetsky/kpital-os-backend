@@ -1,8 +1,21 @@
 import { Entry } from "../models/Entry.js";
-import { Settings } from "../models/Settings.js";
-import { sendWarrantySms, warrantyWindow } from "../services/warrantySmsService.js";
 import { generateWarrantyNumber } from "../utils.js";
-import { WARRANTY_DAYS } from "../constants.js";
+import { WARRANTY_DAYS, WARRANTY_ENTRY_TYPES } from "../constants.js";
+
+// Statuses that mean the work is finished and the warranty clock should start.
+const COMPLETION_STATUSES = ["Completed", "Paid"];
+
+export function isCompletionStatus(status) {
+  return COMPLETION_STATUSES.includes(String(status || ""));
+}
+
+/** Warranty window for a job completed on `completedAt`. */
+export function warrantyWindow(completedAt, days = WARRANTY_DAYS) {
+  const start = new Date(completedAt);
+  const end = new Date(start.getTime());
+  end.setUTCDate(end.getUTCDate() + days);
+  return { start, end };
+}
 
 // Codes are random, so a collision is possible if rare. Retry a few times
 // rather than failing the customer's record save over it. Returns "" when out
@@ -17,44 +30,22 @@ async function unusedWarrantyNumber(accountId) {
 }
 
 // Assigns the warranty code and window the first time a job reaches a finished
-// status. Deliberately independent of whether SMS is switched on: the code is
-// what the customer quotes when they call, so it has to exist even for accounts
-// that never text anyone.
+// status. The code is what the customer quotes when they call, and it is
+// printed on the invoice.
 //
 // The code is only minted on completion, not at booking, so records that are
 // created and cancelled don't burn codes, and the warranty clock starts when
 // the work actually finished.
-export async function assignWarrantyOnCompletion(accountId, entry, smsSettings) {
+export async function assignWarrantyOnCompletion(accountId, entry) {
   if (entry.warrantyNumber) return entry;
-  const types = smsSettings?.entryTypes?.length ? smsSettings.entryTypes : ["Repair"];
-  if (!types.includes(entry.type)) return entry;
+  if (!WARRANTY_ENTRY_TYPES.includes(entry.type)) return entry;
 
   const { start, end } = warrantyWindow(new Date(), WARRANTY_DAYS);
   entry.warrantyStartsAt = start;
   entry.warrantyEndsAt = end;
 
-  // Out of attempts leaves the code empty rather than blocking the save. The
-  // record still completes; the text is skipped and visible as such.
+  // Out of attempts leaves the code empty rather than blocking the save.
   const number = await unusedWarrantyNumber(accountId);
   if (number) entry.warrantyNumber = number;
   return entry;
-}
-
-// Fires the warranty text after a record is saved. Never throws and never
-// blocks the response on a carrier error — the record save is the user's
-// action, and a texting failure must not undo it.
-export async function dispatchWarrantySms(accountId, entry) {
-  try {
-    const account = await Settings.findById(accountId).select("sms").lean();
-    if (!account?.sms?.enabled) return;
-    await sendWarrantySms(accountId, entry, account.sms);
-  } catch (error) {
-    console.error("Warranty SMS dispatch failed:", error);
-  }
-}
-
-// The account's SMS settings, which decide which record types get a warranty.
-export async function smsSettingsFor(accountId) {
-  const account = await Settings.findById(accountId).select("sms").lean();
-  return account?.sms;
 }

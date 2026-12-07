@@ -7,7 +7,6 @@ import { accountRateLimiter } from "../middleware/rateLimiter.js";
 import { queryFromBody } from "../middleware/queryFromBody.js";
 import * as entries from "../controllers/entriesController.js";
 import * as insights from "../controllers/insightsController.js";
-import * as sms from "../controllers/smsController.js";
 
 const router = Router();
 
@@ -37,8 +36,6 @@ router.get("/:id", requireAuth, entries.getOne);
 router.post("/", requireAuth, entries.create);
 router.put("/:id", requireAuth, entries.update);
 router.delete("/:id", requireAuth, entries.remove);
-router.get("/:id/sms", requireAuth, sms.listForEntry);
-router.post("/:id/sms/resend", requireAuth, sms.resend);
 // The photo is the body. express.json (mounted app-wide) leaves image types alone.
 router.post(
   "/:id/receipt",

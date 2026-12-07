@@ -201,12 +201,6 @@ describe("B2B records", () => {
     expect(expense.body).toMatchObject({ isB2B: false, businessOptionId: null, taxExempt: false });
   });
 
-  it("keeps the warranty text off by default, and on when asked", async () => {
-    const business = await createBusiness();
-    expect((await postEntry(b2bRepair(business))).body.suppressSms).toBe(true);
-    expect((await postEntry(b2bRepair(business, { suppressSms: false }))).body.suppressSms).toBe(false);
-  });
-
   it("reverses no tax when a tax-exempt B2B sale is refunded", async () => {
     const business = await createBusiness();
     const sale = (await postEntry(b2bRepair(business))).body;

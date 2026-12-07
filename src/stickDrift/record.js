@@ -198,7 +198,6 @@ export async function logRecord(accountId, workOrderNumber, { inventoryItemId = 
       status: method ? "Paid" : "Completed",
       paymentMethod: method,
       // The warranty text speaks for the business on the account, not for We Fix Stick Drift.
-      suppressSms: true,
     });
     if (error) throw new StickDriftError(error, "record_invalid", 400);
 

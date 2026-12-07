@@ -8,8 +8,6 @@ import { InventoryItem } from "../models/InventoryItem.js";
 import { InventoryTransaction } from "../models/InventoryTransaction.js";
 import { RecurringEntry } from "../models/RecurringEntry.js";
 import { TaxRemittance } from "../models/TaxRemittance.js";
-import { SmsMessage } from "../models/SmsMessage.js";
-import { SmsOptOut } from "../models/SmsOptOut.js";
 import { runBackup } from "../services/backupService.js";
 
 const router = Router();
@@ -34,9 +32,7 @@ router.get("/", requireAuth, asyncHandler(async (req, res) => {
         inventoryItems: InventoryItem.find(scope),
         inventoryTransactions: InventoryTransaction.find(scope).sort({ createdAt: 1 }),
         recurringEntries: RecurringEntry.find(scope),
-        taxRemittances: TaxRemittance.find(scope).sort({ createdAt: 1 }),
-        smsMessages: SmsMessage.find(scope).sort({ createdAt: 1 }),
-        smsOptOuts: SmsOptOut.find(scope)
+        taxRemittances: TaxRemittance.find(scope).sort({ createdAt: 1 })
       }).map(async ([name, query]) => [name, await query.lean()])
     )
   );
