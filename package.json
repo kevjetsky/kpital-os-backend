@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
+    "check:size": "node scripts/check-file-size.mjs src",
+    "pretest": "npm run check:size",
     "test": "vitest run",
     "test:watch": "vitest",
     "migrate:customer-contact-keys": "node scripts/migrate-customer-contact-keys.mjs"

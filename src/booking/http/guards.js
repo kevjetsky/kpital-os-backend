@@ -1,0 +1,41 @@
+// What every booking request must get past: Turnstile, the per-address rate
+// limit and a valid area token.
+import { verifyAreaToken } from "../area.js";
+import { countRequest } from "../store.js";
+import { HttpError, log } from "./errors.js";
+
+export async function verifyTurnstile(token, ip, config) {
+  if (!config.turnstileSecret) {
+    log("booking_turnstile_skipped", { reason: "BOOKING_TURNSTILE_SECRET not set" });
+    return true;
+  }
+  if (typeof token !== "string" || !token || token.length > 4096) return false;
+  const body = new URLSearchParams({ secret: config.turnstileSecret, response: token });
+  if (ip) body.set("remoteip", ip);
+  try {
+    const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body });
+    const data = await response.json();
+    return Boolean(data?.success);
+  } catch {
+    return false;
+  }
+}
+
+export async function requireTurnstile(token, ctx) {
+  if (!(await verifyTurnstile(token, ctx.ip, ctx.config))) throw new HttpError(403, "turnstile_failed");
+}
+
+export async function rateLimit(ctx, bucket) {
+  const rule = ctx.config.rates[bucket];
+  const result = await countRequest({ bucket, subject: ctx.ip || "unknown", limit: rule.limit, windowSec: rule.windowSec }, ctx.now);
+  if (!result.ok) {
+    log("booking_rejected", { route: bucket, reason: "rate_limit" });
+    throw new HttpError(429, "rate_limited", { retryAfterSec: result.retryAfterSec });
+  }
+}
+
+export function requireArea(ctx, token) {
+  const area = verifyAreaToken(token, ctx.config.areaTokenSecret, { now: ctx.now.getTime() });
+  if (!area) throw new HttpError(401, "area_token_invalid");
+  return area;
+}
