@@ -9,10 +9,11 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 import bcrypt from "bcryptjs";
 import app from "../app.js";
 import { Settings } from "../models/Settings.js";
-import { Booking, BookingLock } from "../booking/models.js";
+import { Booking, BookingLock, BookingTurnedAway } from "../booking/models.js";
 import { clearBookingDriveCache } from "../booking/drive.js";
 import { clearCalendarTokenCache } from "../services/googleCalendar.js";
-import { clearGeoCache } from "../services/geoService.js";
+import { clearGeoCache, resolveAddress, splitUnit } from "../services/geoService.js";
+import { resetGoogleGeoSpend } from "../services/googleGeo.js";
 import { parseServiceZips, zipVerdict } from "../booking/zips.js";
 import { chicagoInstant, toChicagoRfc3339 } from "../slotFinder/time.js";
 
@@ -38,6 +39,34 @@ const PLACES = {
 };
 const point = (address) => PLACES[String(address).toLowerCase()];
 
+// Google Places/Geocoding answers (only with GOOGLE_PLACES_API_KEY set).
+const component = (longText, shortText, type) => ({ longText, shortText, types: [type] });
+function googlePlace(id, { number, route, unit = "", city, county, zip, lat, lng }) {
+  const line1 = `${number} ${route}${unit ? ` #${unit}` : ""}`;
+  return {
+    id,
+    main: line1,
+    secondary: `${city}, TX, USA`,
+    formattedAddress: `${line1}, ${city}, TX ${zip}, USA`,
+    location: { latitude: lat, longitude: lng },
+    addressComponents: [
+      component(number, number, "street_number"),
+      component(route.replace(/St$/, "Street"), route, "route"),
+      ...(unit ? [component(unit, unit, "subpremise")] : []),
+      component(city, city, "locality"),
+      component(county, county, "administrative_area_level_2"),
+      component("Texas", "TX", "administrative_area_level_1"),
+      component(zip, zip, "postal_code")
+    ]
+  };
+}
+const GOOGLE_PLACES = [
+  googlePlace("ChIJmainApt4aaaa", { number: "100", route: "Main St", unit: "4", city: "Houston", county: "Harris County", zip: "77002", lat: 29.76, lng: -95.36 }),
+  googlePlace("ChIJconroeOakbbbb", { number: "300", route: "Oak St", city: "Conroe", county: "Montgomery County", zip: "77301", lat: 30.31, lng: -95.46 })
+];
+// A new street the Census does not know yet; Google's Geocoding API does.
+const GEOCODED = googlePlace("ChIJnewStreetcccc", { number: "77", route: "Newbuild Ln", city: "Houston", county: "Harris County", zip: "77007", lat: 29.775, lng: -95.41 });
+
 // Drive minutes from straight-line distance, like a real road network.
 function minutesBetween(a, b) {
   const rad = (d) => (d * Math.PI) / 180;
@@ -56,8 +85,8 @@ const reply = (status, body) => ({ ok: status >= 200 && status < 300, status, js
 
 // Fakes Google (token, Calendar list/insert/delete, Routes), the Census and
 // Photon address lookups, Turnstile and Resend.
-function fakeServices({ events = [], routesStatus = 200 } = {}) {
-  const log = { routesCalls: 0, elements: 0, inserted: [], deleted: [], emails: [], calendarReads: 0 };
+function fakeServices({ events = [], routesStatus = 200, placesStatus = 200 } = {}) {
+  const log = { routesCalls: 0, elements: 0, inserted: [], deleted: [], emails: [], calendarReads: 0, places: [] };
   let nextEvent = 1;
   vi.stubGlobal(
     "fetch",
@@ -117,6 +146,33 @@ function fakeServices({ events = [], routesStatus = 200 } = {}) {
             ]
           : [];
         return reply(200, { features });
+      }
+      if (parsed.hostname === "places.googleapis.com") {
+        expect(init.headers["X-Goog-Api-Key"]).toBe("places-key");
+        if (placesStatus !== 200) return reply(placesStatus, { error: { code: placesStatus } });
+        if (parsed.pathname === "/v1/places:autocomplete") {
+          const body = JSON.parse(init.body);
+          log.places.push({ api: "autocomplete", session: body.sessionToken || "" });
+          const typed = body.input.toLowerCase();
+          const suggestions = GOOGLE_PLACES.filter((place) => place.main.toLowerCase().startsWith(typed.slice(0, 8))).map((place) => ({
+            placePrediction: { placeId: place.id, structuredFormat: { mainText: { text: place.main }, secondaryText: { text: place.secondary } }, types: ["premise"] }
+          }));
+          return reply(200, suggestions.length ? { suggestions } : {});
+        }
+        const id = decodeURIComponent(parsed.pathname.split("/").pop());
+        log.places.push({ api: "details", session: parsed.searchParams.get("sessionToken") || "" });
+        const place = GOOGLE_PLACES.find((item) => item.id === id);
+        return place ? reply(200, place) : reply(404, { error: { status: "NOT_FOUND" } });
+      }
+      if (parsed.hostname === "maps.googleapis.com" && parsed.pathname === "/maps/api/geocode/json") {
+        log.places.push({ api: "geocode" });
+        const typed = parsed.searchParams.get("address").toLowerCase();
+        if (!typed.startsWith("77 newbuild ln")) return reply(200, { status: "ZERO_RESULTS", results: [] });
+        const asV3 = GEOCODED.addressComponents.map((c) => ({ long_name: c.longText, short_name: c.shortText, types: c.types }));
+        return reply(200, {
+          status: "OK",
+          results: [{ types: ["street_address"], formatted_address: GEOCODED.formattedAddress, address_components: asV3, geometry: { location: { lat: 29.775, lng: -95.41 } }, place_id: GEOCODED.id }]
+        });
       }
       if (href === "https://challenges.cloudflare.com/turnstile/v0/siteverify") {
         return reply(200, { success: new URLSearchParams(String(init.body)).get("response") === "good-token" });
@@ -179,7 +235,9 @@ beforeEach(async () => {
     GOOGLE_MAPS_API_KEY: "maps-key",
     RESEND_API_KEY: "re_test"
   });
-  for (const name of ["GOOGLE_CALENDAR_ID", "BOOKING_TURNSTILE_SECRET", "BOOKING_MAPS_DAILY_CAP", "BOOKING_EMAIL_FROM"]) delete process.env[name];
+  for (const name of ["GOOGLE_CALENDAR_ID", "BOOKING_TURNSTILE_SECRET", "BOOKING_MAPS_DAILY_CAP", "BOOKING_EMAIL_FROM", "GOOGLE_PLACES_API_KEY", "BOOKING_DRIVE_FALLBACK"])
+    delete process.env[name];
+  resetGoogleGeoSpend();
   clearCalendarTokenCache();
   clearGeoCache();
   clearBookingDriveCache();
@@ -427,11 +485,29 @@ describe("availability is the Slot Finder's", () => {
     await call("get", `/days?areaToken=${encodeURIComponent(area.areaToken)}`);
     expect(google.elements).toBe(again);
 
+    // Allowance used up: the days still come, from straight-line estimates.
     clearBookingDriveCache();
     process.env.BOOKING_MAPS_DAILY_CAP = "5";
+    const calls = google.routesCalls;
     const capped = await call("get", `/days?areaToken=${encodeURIComponent(area.areaToken)}`);
-    expect(capped.status).toBe(503);
-    expect(capped.body.error).toBe("maps_budget");
+    expect(capped.status).toBe(200);
+    expect(capped.body.length).toBeGreaterThan(0);
+    expect(google.routesCalls).toBe(calls);
+
+    // ...unless the fallback is switched off.
+    process.env.BOOKING_DRIVE_FALLBACK = "false";
+    const off = await call("get", `/days?areaToken=${encodeURIComponent(area.areaToken)}`);
+    expect(off.status).toBe(503);
+    expect(off.body.error).toBe("maps_budget");
+  });
+
+  it("Google's own daily Routes limit (429) does not stop bookings: estimates stand in", async () => {
+    vi.unstubAllGlobals();
+    google = fakeServices({ routesStatus: 429 });
+    const { hold } = await holdFirstSlot(ELM);
+    expect((await book(hold.holdId, "routes-429-key")).status).toBe(200);
+    // Asked once; after the 429 Google is left alone for a while.
+    expect(google.routesCalls).toBe(1);
   });
 });
 
@@ -452,6 +528,13 @@ describe("the service area", () => {
   it("an address the lookup can't find says so instead of \"outside\"", async () => {
     const res = await call("post", "/check-area", { body: { address: "asdfgh" }, ip: freshIp() });
     expect(res.body).toEqual({ inside: false, reason: "address_not_found" });
+  });
+
+  it("an apartment number does not stop the lookup, and stays on the address", async () => {
+    const res = await call("post", "/check-area", { body: { address: "100 Main St Apt 4B, Houston, TX 77002" }, ip: freshIp() });
+    expect(res.body).toMatchObject({ inside: true, address: "100 Main St Apt 4B, Houston, TX 77002" });
+    expect(splitUnit("100 Main St, #12, Houston")).toEqual({ base: "100 Main St, Houston", unit: "#12" });
+    expect(splitUnit("500 Parking Lot Rd, Houston")).toEqual({ base: "500 Parking Lot Rd, Houston", unit: "" });
   });
 
   it("a listed ZIP is in whatever the drive time, and /status says the ZIP list decides", async () => {
@@ -487,6 +570,93 @@ describe("the service area", () => {
   it("a forged or missing areaToken is refused", async () => {
     expect((await call("get", "/days?areaToken=nope")).status).toBe(401);
     expect((await call("post", "/hold", { body: { start: "2026-12-02T15:00:00-06:00" } })).status).toBe(401);
+  });
+});
+
+describe("addresses turned away", () => {
+  it("saves each address outside the area once, with a count, ZIP, point and lead source; the owner sees them by ZIP", async () => {
+    const friendswood = "100 Spreading Oaks Ave, Friendswood, TX 77546";
+    await call("post", "/check-area", { body: { address: friendswood, utm: { source: "instagram" } }, ip: freshIp() });
+    await call("post", "/check-area", { body: { address: friendswood }, ip: freshIp() });
+    await call("post", "/check-area", { body: { address: "500 Commerce St, Dallas, TX 75202" }, ip: freshIp() });
+    await call("post", "/check-area", { body: { address: "1 Canal St, New Orleans, LA 70130" }, ip: freshIp() });
+    await call("post", "/check-area", { body: { address: "999 Nowhere Rd" }, ip: freshIp() });
+    await checkArea(MAIN); // inside: not saved
+
+    const rows = await BookingTurnedAway.find({ accountId }).sort({ count: -1 }).lean();
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toMatchObject({ kind: "outside", reason: "zip_out", zip: "77546", city: "Friendswood", count: 2, lat: 29.53, leadSource: "direct" });
+    expect(rows.find((row) => row.zip === "75202")).toMatchObject({ reason: "zip_not_listed", count: 1 });
+    expect(rows.find((row) => row.state === "LA")).toMatchObject({ reason: "not_texas", zip: "70130" });
+    expect(rows.find((row) => row.kind === "not_found")).toMatchObject({ address: "999 Nowhere Rd", count: 1 });
+
+    expect((await request(app).get("/api/bookings/turned-away")).status).toBe(401);
+    const summary = await authed(request(app).get("/api/bookings/turned-away?days=30"));
+    expect(summary.status).toBe(200);
+    expect(summary.body.totals).toEqual({ checks: 4, addresses: 3, zips: 3, notFoundChecks: 1 });
+    expect(summary.body.zips[0]).toMatchObject({ zip: "77546", city: "Friendswood", checks: 2, addresses: 1, reasonLabel: "ZIP we don't serve" });
+    expect(summary.body.points).toHaveLength(3);
+    expect(summary.body.notFound).toEqual([expect.objectContaining({ text: "999 Nowhere Rd", checks: 1 })]);
+    expect(summary.body.leadSources).toEqual([{ source: "direct", checks: 4 }]);
+  });
+
+  it("addresses that are not found do not use up the hourly checks", async () => {
+    const ip = "192.0.2.77";
+    for (let i = 0; i < 12; i++) expect((await call("post", "/check-area", { body: { address: `${i + 1} Nowhere Rd` }, ip })).status).toBe(200);
+    expect((await call("post", "/check-area", { body: { address: MAIN }, ip })).body.inside).toBe(true);
+  });
+});
+
+describe("Google address lookups (GOOGLE_PLACES_API_KEY)", () => {
+  beforeEach(() => {
+    process.env.GOOGLE_PLACES_API_KEY = "places-key";
+  });
+
+  it("suggests real addresses with a placeId; picking one looks it up by id in the same session, apartment included", async () => {
+    const session = "a1b2c3d4-e5f6-4789-a012-3456789abcde";
+    const typed = await call("post", "/suggest", { body: { q: "100 Main St", sessionToken: session } });
+    expect(typed.body).toMatchObject({ provider: "google", exact: null });
+    expect(typed.body.streets[0]).toEqual({
+      label: "100 Main St #4, Houston, TX",
+      line1: "100 Main St #4",
+      line2: "Houston, TX",
+      city: "Houston",
+      hasNumber: true,
+      placeId: "ChIJmainApt4aaaa"
+    });
+
+    const picked = await call("post", "/check-area", {
+      body: { address: typed.body.streets[0].label, placeId: "ChIJmainApt4aaaa", sessionToken: session },
+      ip: freshIp()
+    });
+    expect(picked.body).toMatchObject({ inside: true, address: "100 Main St #4, Houston, TX 77002" });
+    expect(google.places).toEqual([
+      { api: "autocomplete", session },
+      { api: "details", session }
+    ]);
+  });
+
+  it("a picked address outside the area is saved with its county", async () => {
+    const res = await call("post", "/check-area", { body: { address: "300 Oak St, Conroe, TX", placeId: "ChIJconroeOakbbbb" }, ip: freshIp() });
+    expect(res.body).toEqual({ inside: false, reason: "outside_area", zip: "77301", city: "Conroe" });
+    expect(await BookingTurnedAway.findOne({ accountId }).lean()).toMatchObject({ zip: "77301", county: "Montgomery County", reason: "zip_out" });
+  });
+
+  it("a typed address the Census can't place is tried with Google's Geocoding API", async () => {
+    const res = await call("post", "/check-area", { body: { address: "77 Newbuild Ln" }, ip: freshIp() });
+    expect(res.body).toMatchObject({ inside: true, address: "77 Newbuild Ln, Houston, TX 77007" });
+    expect(google.places).toEqual([{ api: "geocode" }]);
+    // The Census still comes first: an address it knows costs nothing.
+    expect((await resolveAddress(MAIN))?.zip).toBe("77002");
+    expect(google.places).toHaveLength(1);
+  });
+
+  it("without Google's answer, the free suggestions still come", async () => {
+    vi.unstubAllGlobals();
+    google = fakeServices({ placesStatus: 503 });
+    const res = await call("post", "/suggest", { body: { q: "100 Main" } });
+    expect(res.body.provider).toBeUndefined();
+    expect(res.body.streets[0]).toMatchObject({ label: "100 Main Street, Houston, TX", hasNumber: true });
   });
 });
 

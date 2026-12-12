@@ -1,7 +1,7 @@
 // Holds, bookings, request replays and counters in MongoDB. Every step that
 // must not race (taking a time, claiming a hold) is one atomic Mongo operation,
 // so it holds across App Engine instances.
-import { Booking, BookingCounter, BookingLock, BookingRequest } from "./models.js";
+import { Booking, BookingCounter, BookingLock, BookingRequest, BookingTurnedAway } from "./models.js";
 
 // The Google Calendar event exists by now; after this the calendar decides.
 export const BOOKED_LOCK_MS = 5 * 60 * 1000;
@@ -126,17 +126,55 @@ export async function endRequest(key, result) {
 
 // ── counters ──
 
-// Fixed-window rate limit. { ok, retryAfterSec }.
-export async function countRequest({ bucket, subject, limit, windowSec }, now) {
+// Fixed-window rate limit. { ok, retryAfterSec }. With peek, only looks: the
+// request is counted later (countRequest again without peek), once it is known
+// whether it counts.
+export async function countRequest({ bucket, subject, limit, windowSec, peek = false }, now) {
   const windowMs = windowSec * 1000;
   const windowStart = Math.floor(now.getTime() / windowMs) * windowMs;
-  const doc = await BookingCounter.findOneAndUpdate(
-    { _id: `rl:${bucket}:${subject}:${windowStart}` },
-    { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date(windowStart + windowMs + 60000) } },
-    { upsert: true, new: true }
-  ).lean();
-  if (doc.count <= limit) return { ok: true };
+  const _id = `rl:${bucket}:${subject}:${windowStart}`;
+  const doc = peek
+    ? await BookingCounter.findById(_id).lean()
+    : await BookingCounter.findOneAndUpdate(
+        { _id },
+        { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date(windowStart + windowMs + 60000) } },
+        { upsert: true, new: true }
+      ).lean();
+  const count = doc?.count || 0;
+  if (peek ? count < limit : count <= limit) return { ok: true };
   return { ok: false, retryAfterSec: Math.max(1, Math.ceil((windowStart + windowMs - now.getTime()) / 1000)) };
+}
+
+// ── turned away ──
+
+// One more check of an address the booking page turned away. Never throws:
+// the customer's answer does not wait on it going wrong.
+export async function recordTurnedAway(accountId, { key, kind, reason, address, zip, city, state, county, lat, lng, leadSource }, now) {
+  try {
+    await BookingTurnedAway.updateOne(
+      { accountId, key },
+      {
+        $inc: { count: 1 },
+        $set: {
+          kind,
+          reason,
+          address,
+          zip: zip || "",
+          city: city || "",
+          state: state || "",
+          county: county || "",
+          lat: Number.isFinite(lat) ? lat : null,
+          lng: Number.isFinite(lng) ? lng : null,
+          leadSource: leadSource || "",
+          lastSeenAt: now
+        },
+        $setOnInsert: { firstSeenAt: now, fromLogs: false }
+      },
+      { upsert: true }
+    );
+  } catch (error) {
+    console.warn(JSON.stringify({ event: "booking_turned_away_save_failed", error: String(error?.message || error) }));
+  }
 }
 
 // Spends `elements` of today's Routes allowance. false once it is used up.

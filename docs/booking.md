@@ -18,8 +18,13 @@ here from a separate Cloudflare Worker (kpital-os-mcp, branch
 - **Service area: the owner's ZIP list** (`src/booking/service-zips.json`).
   The address is looked up (Census) and its ZIP code must be on the "in"
   list. Any other ZIP code ("out", or on neither list) gets "Sorry, we aren't
-  serving this area right now" with the ZIP code and city, and the log says
-  `zip_out` or `zip_not_listed` with the ZIP, so you can see where demand is.
+  serving this area right now" with the ZIP code and city. **Every address
+  turned away is saved** (`bookingturnedaways`: one row per address with a
+  count, ZIP, city, county, point, reason and lead source; typed text that
+  could not be found too), and the owner sees them by ZIP code and as orange
+  dots on the Areas screen (`GET /api/bookings/turned-away`, MCP
+  `get_turned_away_demand`). Checks from before 2026-12-12 were loaded from
+  the logs by ZIP code with `scripts/backfill-turned-away.mjs`.
   To change the area, replace the file (same format as the owner's export:
   `in` and `out` lists of `{ zip, city, county }`) and deploy. With an empty
   `in` list the old rule applies instead: at most `BOOKING_MAX_DRIVE_MIN`
@@ -29,11 +34,22 @@ here from a separate Cloudflare Worker (kpital-os-mcp, branch
   address on that day's route.
 - **Drive times** are priced for a "typical day" (every leg at the same time of
   day tomorrow), so a week of days shares answers: a new address costs about
-  20 to 30 Routes elements. The booking page stops at
+  20 to 30 Routes elements. The booking page stops asking Google at
   `BOOKING_MAPS_DAILY_CAP` elements a day because it shares the Google
   project's daily Routes limit with the Slot Finder (`src/booking/drive.js`).
-- **Addresses**: suggestions and lookups use the same free Census + Photon code
-  as the record form (`src/services/geoService.js`).
+  When that allowance or Google's own limit is used up, or Routes is down, the
+  missing legs are estimated from the straight-line distance plus a quarter
+  (log `booking_drive_fallback`), so the page keeps taking bookings; Google is
+  then left alone for 15 minutes (2 after an outage).
+- **Addresses** (`src/services/geoService.js`, `googleGeo.js`): with
+  `GOOGLE_PLACES_API_KEY` set, suggestions are real addresses from Google
+  Places (apartment numbers included), and a picked one is looked up by its
+  place id; the suggestions and that lookup share a session token, which is how
+  Google bills a search. A typed address is tried with the free Census first
+  (without its apartment number, which is put back after), then Google's
+  Geocoding API. Without the key: Census + Photon, as the record form had.
+  Addresses that are not found count against their own hourly limit (30), not
+  the 10 checks an hour.
 - **Holds** live in MongoDB (`bookinglocks`) with a unique (account, slot)
   index, so two customers cannot take one time on any instance. A hold lasts 10
   minutes; a booked time is locked for 5 minutes, after which the calendar
@@ -93,6 +109,9 @@ events (the Slot Finder alone only needs `calendar.readonly`).
 | `BOOKING_ALLOWED_ORIGIN_SUFFIXES` | none | e.g. `.we-fix-consoles.pages.dev` for previews |
 | `BOOKING_TURNSTILE_SECRET` | none (check skipped) | Cloudflare Turnstile secret |
 | `BOOKING_MAPS_DAILY_CAP` | 500 | Routes elements a day |
+| `BOOKING_DRIVE_FALLBACK` | `true` | `false`: answer `maps_budget` instead of estimating when Routes can't answer |
+| `GOOGLE_PLACES_API_KEY` | none (free lookups) | key "Address lookup key (booking + app)": Places API (New) + Geocoding API only |
+| `GOOGLE_GEO_DAILY_CAP` | 25000 | Backstop: Google address requests per server instance a day, then the free lookups. The real limits are the Google Cloud quotas: 15,000 suggestions, 3,000 Place Details and 3,000 geocodes a day |
 | `BOOKING_DRIVE_ESTIMATE` | `false` | test copies only: drive times from straight-line distance, no Google (see `scripts/booking-test/README.md`) |
 | `BOOKING_WINDOW_DAYS` | 7 | how far ahead customers can book |
 | `BOOKING_MIN_LEAD_MINUTES` | 90 | |
@@ -104,7 +123,7 @@ events (the Slot Finder alone only needs `calendar.readonly`).
 | `BOOKING_CALENDAR_ID` | `GOOGLE_CALENDAR_ID` or primary | where events go |
 | `BOOKING_EMAIL_SUBJECT_PREFIX` | empty | e.g. `[BETA] ` |
 | `BOOKING_EMAIL_FROM` | none | customer confirmation sender; customer email is only sent when set |
-| `BOOKING_RATE_*` | 10/h check-area, 150/h suggest, 30/h days+slots+release, 10/h hold, 3/day book, 30/h manage+cancel | per client address; a book attempt counts only with valid details and a live hold (replays and typos do not) |
+| `BOOKING_RATE_*` | 10/h check-area (30/h more for addresses not found), 150/h suggest, 30/h days+slots+release, 10/h hold, 3/day book, 30/h manage+cancel | per client address; a book attempt counts only with valid details and a live hold (replays and typos do not) |
 
 Email: the owner's booking emails use `BOOKING_EMAIL_FROM` once it is set,
 else `RESEND_FROM_EMAIL`. While that is Resend's sandbox sender

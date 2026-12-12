@@ -148,9 +148,10 @@ describe("address lookup", () => {
     stubLookups({ census: censusMatch("9800 BISSONNET ST, HOUSTON, TX, 77036", "HOUSTON", "77036", [-95.55023, 29.6754]) });
 
     const res = await authed(request(app).get("/api/geo/resolve?address=9800%20bissonnet%20st%20apt%204%2C%20houston"));
+    // The Census is asked without the apartment; it is put back on the address.
     expect(res.body.match).toEqual({
-      address: "9800 Bissonnet St, Houston, TX 77036",
-      line1: "9800 Bissonnet St",
+      address: "9800 Bissonnet St Apt 4, Houston, TX 77036",
+      line1: "9800 Bissonnet St Apt 4",
       line2: "Houston, TX 77036",
       city: "Houston",
       state: "TX",

@@ -3,13 +3,13 @@ import { DEVICES, SERVICES } from "./catalog.js";
 import { HttpError } from "./http/errors.js";
 import { stripHtml, stripHtmlKeepLines, toE164 } from "./text.js";
 
-function readUtm(raw) {
+export function readUtm(raw) {
   const utmIn = raw && typeof raw === "object" ? raw : {};
   const clip = (value) => stripHtml(value).slice(0, 200);
   return { source: clip(utmIn.source), medium: clip(utmIn.medium), campaign: clip(utmIn.campaign), referrer: clip(utmIn.referrer) };
 }
 
-function leadSourceOf(utm) {
+export function leadSourceOf(utm) {
   if (utm.source) return [utm.source, utm.medium, utm.campaign].filter(Boolean).join(" / ");
   return utm.referrer ? `referral: ${utm.referrer}` : "direct";
 }

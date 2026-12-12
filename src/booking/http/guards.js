@@ -25,9 +25,10 @@ export async function requireTurnstile(token, ctx) {
   if (!(await verifyTurnstile(token, ctx.ip, ctx.config))) throw new HttpError(403, "turnstile_failed");
 }
 
-export async function rateLimit(ctx, bucket) {
+// With peek, refuses only when the limit is already used up and counts nothing.
+export async function rateLimit(ctx, bucket, { peek = false } = {}) {
   const rule = ctx.config.rates[bucket];
-  const result = await countRequest({ bucket, subject: ctx.ip || "unknown", limit: rule.limit, windowSec: rule.windowSec }, ctx.now);
+  const result = await countRequest({ bucket, subject: ctx.ip || "unknown", limit: rule.limit, windowSec: rule.windowSec, peek }, ctx.now);
   if (!result.ok) {
     log("booking_rejected", { route: bucket, reason: "rate_limit" });
     throw new HttpError(429, "rate_limited", { retryAfterSec: result.retryAfterSec });

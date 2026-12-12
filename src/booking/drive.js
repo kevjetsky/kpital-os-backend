@@ -12,6 +12,11 @@
 // What is not already known is counted against BOOKING_MAPS_DAILY_CAP before
 // it is asked, because the booking page shares the Google project's daily
 // Routes limit with the Slot Finder.
+//
+// When that allowance or Google's own daily limit is used up, or Routes is
+// down, the page does not stop taking bookings: the missing legs are estimated
+// from the straight-line distance, padded so a visit is never offered too
+// tight, until Google answers again. The logs say when that happens.
 import { getDriveMatrix, normalizeAddress } from "../services/driveTime.js";
 import { metresBetween, resolveAddress } from "../services/geoService.js";
 import { SlotFinderError } from "../slotFinder/errors.js";
@@ -23,8 +28,14 @@ const TTL_MS = 3 * 60 * 60 * 1000;
 const CACHE_MAX = 3000;
 const cache = new Map();
 
+// After Google says no, it is not asked again for a while: its daily limit
+// stays used up until 2 AM Houston time, and an outage rarely ends in seconds.
+const PAUSE_MS = { google_daily_limit: 15 * 60 * 1000, routes_failed: 2 * 60 * 1000 };
+let routesPausedUntil = 0;
+
 export function clearBookingDriveCache() {
   cache.clear();
+  routesPausedUntil = 0;
 }
 
 export class RoutesBudgetError extends SlotFinderError {
@@ -58,16 +69,20 @@ export function estimateMinutes(a, b) {
   return miles < 0.05 ? 0 : Math.round(6 + (miles * 1.3 * 60) / 38);
 }
 
+// Real customers, when Google Routes can't answer: the estimate with a quarter
+// more time on top, for traffic it cannot see.
+const FALLBACK_PADDING = 1.25;
+
+async function estimateLeg(leg, padding = 1) {
+  if (normalizeAddress(leg.from) === normalizeAddress(leg.to)) return { minutes: 0 };
+  const [from, to] = await Promise.all([resolveAddress(leg.from), resolveAddress(leg.to)]);
+  if (!Number.isFinite(from?.lat) || !Number.isFinite(to?.lat)) return { unreachable: true };
+  return { minutes: Math.round(estimateMinutes(from, to) * padding), estimated: true };
+}
+
 function makeEstimateDrive() {
   return async function estimatedDriveMatrix(legs) {
-    return Promise.all(
-      legs.map(async (leg) => {
-        if (normalizeAddress(leg.from) === normalizeAddress(leg.to)) return { minutes: 0 };
-        const [from, to] = await Promise.all([resolveAddress(leg.from), resolveAddress(leg.to)]);
-        if (!Number.isFinite(from?.lat) || !Number.isFinite(to?.lat)) return { unreachable: true };
-        return { minutes: estimateMinutes(from, to) };
-      })
-    );
+    return Promise.all(legs.map((leg) => estimateLeg(leg)));
   };
 }
 
@@ -97,17 +112,33 @@ export function makeBookingDrive({ config, now }) {
       missing.set(item.key, item.leg);
     }
 
+    // Estimated legs are answered for this request only, never remembered, so
+    // Google is asked again as soon as it can answer.
+    const estimated = new Map();
     if (missing.size > 0) {
-      if (!(await spendRoutes(chicagoDateString(now), missing.size, config.mapsDailyCap))) throw new RoutesBudgetError();
-      const keys = [...missing.keys()];
-      const answers = await getDriveMatrix([...missing.values()], { now });
-      keys.forEach((key, index) => remember(key, answers[index], nowMs));
+      let reason = "";
+      if (Date.now() < routesPausedUntil) reason = "paused";
+      else if (!(await spendRoutes(chicagoDateString(now), missing.size, config.mapsDailyCap))) reason = "booking_cap";
+      else {
+        try {
+          const answers = await getDriveMatrix([...missing.values()], { now });
+          [...missing.keys()].forEach((key, index) => remember(key, answers[index], nowMs));
+        } catch (error) {
+          reason = String(error?.message || "").includes("limit is used up") ? "google_daily_limit" : "routes_failed";
+          routesPausedUntil = Date.now() + PAUSE_MS[reason];
+        }
+      }
+      if (reason) {
+        if (config.noDriveFallback) throw new RoutesBudgetError();
+        console.log(JSON.stringify({ event: "booking_drive_fallback", reason, legs: missing.size }));
+        await Promise.all([...missing].map(async ([key, leg]) => estimated.set(key, await estimateLeg(leg, FALLBACK_PADDING))));
+      }
     }
 
     return prepared.map((item) => {
       if (item.hit) return item.hit;
       if (!normalizeAddress(item.leg.from) || !normalizeAddress(item.leg.to)) return { unreachable: true };
-      return remembered(item.key, nowMs) || { unreachable: true };
+      return remembered(item.key, nowMs) || estimated.get(item.key) || { unreachable: true };
     });
   };
 }

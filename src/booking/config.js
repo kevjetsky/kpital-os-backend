@@ -17,6 +17,9 @@ const DEFAULTS = {
   // Test copies only: estimate drive times from straight-line distance instead
   // of asking Google (free, the same every run, ignores roads and traffic).
   BOOKING_DRIVE_ESTIMATE: "false",
+  // When Google Routes can't answer (allowance used up, or down), estimate the
+  // drive from the straight-line distance instead of stopping the booking page.
+  BOOKING_DRIVE_FALLBACK: "true",
   BOOKING_MAX_ACTIVE_PER_PHONE: 2,
   BOOKING_MAX_PER_ADDRESS_PER_DAY: 1,
   BOOKING_EVENT_COLOR_ID: "9",
@@ -28,6 +31,9 @@ const DEFAULTS = {
   // did not come from one of the allowed origins.
   BOOKING_SITE_URL: "https://we-fix-consoles.com",
   BOOKING_RATE_CHECK_AREA_PER_HOUR: 10,
+  // Addresses that could not be found count apart, so a customer retrying a
+  // typo is not locked out of checking the right address.
+  BOOKING_RATE_CHECK_AREA_MISS_PER_HOUR: 30,
   BOOKING_RATE_SUGGEST_PER_HOUR: 150,
   BOOKING_RATE_SLOTS_PER_HOUR: 30,
   BOOKING_RATE_HOLD_PER_HOUR: 10,
@@ -72,6 +78,7 @@ export function loadBookingConfig(env = process.env) {
     maxDriveMin: number(get("BOOKING_MAX_DRIVE_MIN"), DEFAULTS.BOOKING_MAX_DRIVE_MIN),
     mapsDailyCap: number(get("BOOKING_MAPS_DAILY_CAP"), DEFAULTS.BOOKING_MAPS_DAILY_CAP),
     driveEstimate: String(get("BOOKING_DRIVE_ESTIMATE")).toLowerCase() === "true",
+    noDriveFallback: String(get("BOOKING_DRIVE_FALLBACK")).toLowerCase() === "false",
     maxActivePerPhone: number(get("BOOKING_MAX_ACTIVE_PER_PHONE"), DEFAULTS.BOOKING_MAX_ACTIVE_PER_PHONE),
     maxPerAddressPerDay: number(get("BOOKING_MAX_PER_ADDRESS_PER_DAY"), DEFAULTS.BOOKING_MAX_PER_ADDRESS_PER_DAY),
     eventColorId: text(get("BOOKING_EVENT_COLOR_ID"), DEFAULTS.BOOKING_EVENT_COLOR_ID),
@@ -88,6 +95,10 @@ export function loadBookingConfig(env = process.env) {
     turnstileSecret: text(env.BOOKING_TURNSTILE_SECRET, ""),
     rates: {
       checkArea: { limit: number(get("BOOKING_RATE_CHECK_AREA_PER_HOUR"), DEFAULTS.BOOKING_RATE_CHECK_AREA_PER_HOUR), windowSec: 3600 },
+      checkAreaMiss: {
+        limit: number(get("BOOKING_RATE_CHECK_AREA_MISS_PER_HOUR"), DEFAULTS.BOOKING_RATE_CHECK_AREA_MISS_PER_HOUR),
+        windowSec: 3600
+      },
       suggest: { limit: number(get("BOOKING_RATE_SUGGEST_PER_HOUR"), DEFAULTS.BOOKING_RATE_SUGGEST_PER_HOUR), windowSec: 3600 },
       slots: { limit: number(get("BOOKING_RATE_SLOTS_PER_HOUR"), DEFAULTS.BOOKING_RATE_SLOTS_PER_HOUR), windowSec: 3600 },
       hold: { limit: number(get("BOOKING_RATE_HOLD_PER_HOUR"), DEFAULTS.BOOKING_RATE_HOLD_PER_HOUR), windowSec: 3600 },

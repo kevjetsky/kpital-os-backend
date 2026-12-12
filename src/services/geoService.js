@@ -8,8 +8,13 @@
 //    public server is throttled and its house numbers and ZIP codes are patchy
 //    in Houston, so it is only a typing aid: nothing depends on it answering.
 //
+// With GOOGLE_PLACES_API_KEY set, Google (googleGeo.js) takes over the
+// suggestions, and places what the Census cannot (it is paid, so the free
+// Census is still asked first for a typed address).
+//
 // Every call is best-effort: a slow or failing service returns nothing and the
 // record is saved with whatever the address text itself says.
+import { googleAutocomplete, googleGeoConfigured, googleGeocode, googlePlaceDetails } from "./googleGeo.js";
 import { US_STATE_CODES } from "./usStates.js";
 
 const PHOTON_URL = "https://photon.komoot.io";
@@ -168,7 +173,7 @@ async function streetSuggestions(text, { nationwide = false } = {}) {
 
 async function censusMatch(text) {
   const params = new URLSearchParams({ address: text, benchmark: "Public_AR_Current", format: "json" });
-  const data = await getJson(`${CENSUS_URL}?${params}`, 2500);
+  const data = await getJson(`${CENSUS_URL}?${params}`, 4000, { retries: 1 });
   const match = data?.result?.addressMatches?.[0];
   if (!match) return null;
 
@@ -202,6 +207,36 @@ export function metresBetween(a, b) {
   return 2 * 6371000 * Math.asin(Math.sqrt(h));
 }
 
+// "Apt 4B", "Unit 12", "Ste 200", "#4" in the street part of an address. The
+// Census lookup fails on most of them, so it is asked without the unit and the
+// unit is put back after. A unit is a number, or a letter on its own.
+const UNIT_PATTERN =
+  /\s*,?\s*(?:#\s*|\b(?:apt|apartment|unit|ste|suite|bldg|building|lot|rm|room|spc|space|trlr|trailer)\.?\s*#?\s*)([A-Za-z]?\d[A-Za-z0-9-]{0,6}|[A-Za-z])(?=\s|,|$)/i;
+
+export function splitUnit(text) {
+  let value = String(text || "");
+  // "123 Main St, Apt 5, Houston": the unit as its own part goes back on the street.
+  const parts = value.split(",");
+  if (parts.length > 2 && new RegExp(`^${UNIT_PATTERN.source}\\s*$`, "i").test(` ${parts[1].trim()}`)) {
+    value = [`${parts[0]} ${parts[1].trim()}`, ...parts.slice(2)].join(",");
+  }
+  const comma = value.indexOf(",");
+  const street = comma === -1 ? value : value.slice(0, comma);
+  const match = street.match(UNIT_PATTERN);
+  // A unit comes after the house number and street name, never first.
+  if (!match || match.index < 4) return { base: value, unit: "" };
+  const word = match[0].replace(/^[\s,]+/, "");
+  const unit = word.startsWith("#") ? `#${match[1]}` : `${titleCaseAddress(word.replace(match[1], "").replace(/[.#\s]+$/g, ""))} ${match[1].toUpperCase()}`;
+  const base = (street.slice(0, match.index) + street.slice(match.index + match[0].length) + value.slice(street.length)).replace(/\s+/g, " ").trim();
+  return { base, unit };
+}
+
+function withUnit(place, unit) {
+  if (!place || !unit) return place;
+  const line1 = `${place.line1} ${unit}`;
+  return { ...place, line1, address: [line1, place.line2].filter(Boolean).join(", ") };
+}
+
 /**
  * The exact ZIP code, city and coordinates of an address, or null when it
  * cannot be placed (too little to go on, no such address, or the lookup is
@@ -213,22 +248,43 @@ export async function resolveAddress(address, { nationwide = false } = {}) {
   if (text.length < 6 || !/^\d/.test(text) || !/[A-Za-z]{2}/.test(text) || !lookupEnabled()) return null;
 
   return cached(`r${nationwide ? "us" : ""}:${text.toLowerCase()}`, async () => {
-    const asTyped = await censusMatch(text);
-    if (asTyped || nationwide) return asTyped;
-    const namesPlace = text.includes(",") || /\b\d{5}(-\d{4})?\s*$/.test(text);
-    return namesPlace ? null : censusMatch(`${text}, ${geoConfig().defaultCity}`);
+    const { base, unit } = splitUnit(text);
+    const namesPlace = base.includes(",") || /\b\d{5}(-\d{4})?\s*$/.test(base);
+    const census = (await censusMatch(base)) || (!nationwide && !namesPlace ? await censusMatch(`${base}, ${geoConfig().defaultCity}`) : null);
+    if (census) return withUnit(census, unit);
+    // Google knows new streets, typos and apartment numbers the Census does not.
+    if (!googleGeoConfigured()) return null;
+    const typed = nationwide || namesPlace ? text : `${text}, ${geoConfig().defaultCity}`;
+    return googleGeocode(typed, { bbox: nationwide ? "" : geoConfig().bbox });
   });
 }
 
 /**
- * Streets that what has been typed so far could be, with the typed house number
- * kept in front. A typing aid only: the public server is slow and throttled, so
- * the form asks for the exact address (resolveAddress) alongside and never waits
- * on this. Never throws; [] when there is nothing to offer.
+ * The exact address of a suggestion picked from Google's list, by its place
+ * id, or null. The session token ties it to the suggestions that led to it.
  */
-export async function autocomplete(query, { nationwide = false } = {}) {
+export async function placeById(placeId, { sessionToken = "" } = {}) {
+  if (!lookupEnabled()) return null;
+  return cached(`p:${placeId}`, () => googlePlaceDetails(placeId, { sessionToken }));
+}
+
+/**
+ * Addresses (Google) or streets (Photon, without a Google key) that what has
+ * been typed so far could be, with the typed house number kept in front.
+ * Google's carry a placeId; pick one with placeById. Never throws; [] when
+ * there is nothing to offer.
+ */
+export async function autocomplete(query, { nationwide = false, sessionToken = "" } = {}) {
   const text = String(query || "").trim().replace(/\s+/g, " ");
   if (text.length < 4 || !lookupEnabled()) return [];
+
+  if (googleGeoConfigured()) {
+    const { lat, lon } = geoConfig();
+    const found = await cached(`g${nationwide ? "us" : ""}:${text.toLowerCase()}`, () =>
+      googleAutocomplete(text, { center: { lat, lon }, nationwide, sessionToken })
+    );
+    if (found) return found.slice(0, 5);
+  }
 
   const streets = await cached(`a${nationwide ? "us" : ""}:${text.toLowerCase()}`, async () => {
     const found = await streetSuggestions(text, { nationwide });
