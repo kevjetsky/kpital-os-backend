@@ -29,6 +29,11 @@ export const EMAIL_WORDS = {
     textBody: (id) => `Hi! About my booking ${id}: `,
     cancelLine: "Can't make it? Cancel your visit here:",
     cancelButton: "Cancel my visit",
+    changeLine: "Need another time?",
+    changeButton: "Change my time",
+    movedTitle: "Your visit was moved",
+    movedSub: "Here's your new time:",
+    manageLine: "Need another time, or can't make it?",
     badges: "40-day warranty · No fix, no fee · At your door"
   },
   es: {
@@ -48,6 +53,11 @@ export const EMAIL_WORDS = {
     textBody: (id) => `¡Hola! Sobre mi cita ${id}: `,
     cancelLine: "¿Ya no puede? Cancele su cita aquí:",
     cancelButton: "Cancelar mi cita",
+    changeLine: "¿Necesita otro horario?",
+    changeButton: "Cambiar mi horario",
+    movedTitle: "Su cita cambió de horario",
+    movedSub: "Este es su nuevo horario:",
+    manageLine: "¿Necesita otro horario o ya no puede?",
     badges: "Garantía de 40 días · Sin reparación, no se cobra · En su puerta"
   }
 };

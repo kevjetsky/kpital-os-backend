@@ -132,7 +132,7 @@ describe("log record", () => {
       status: "Completed",
       jobStatus: "Done",
       customerName: "Jane Gamer",
-      customerPhone: "+1 (512) 555-0142",
+      customerPhone: "(512) 555-0142",
       customerEmail: "jane@example.com",
       customerReference: "We Fix Stick Drift",
       customerAddress: "",

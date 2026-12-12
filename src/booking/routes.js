@@ -9,8 +9,9 @@
 //   POST /hold         hold a window for 10 minutes
 //   POST /release      let go of the customer's own hold
 //   POST /book         book a held window (Idempotency-Key header)
-//   POST /manage       the booking a customer's cancel link is for
+//   POST /manage       the booking a customer's email link is for
 //   POST /cancel       the customer cancels it from that link
+//   POST /change       the customer moves it to a time they held
 //
 // Errors answer { error: "<code>" } with the codes the booking page knows.
 // Only the website origins may call it from a browser; Turnstile guards
@@ -20,6 +21,7 @@
 import express, { Router } from "express";
 import { checkArea, suggest } from "./handlers/address.js";
 import { book } from "./handlers/book.js";
+import { change } from "./handlers/change.js";
 import { cancel, manage } from "./handlers/manage.js";
 import { days, hold, release, slots } from "./handlers/slots.js";
 import { status } from "./handlers/status.js";
@@ -43,6 +45,7 @@ router.post("/release", route(release));
 router.post("/book", route(book));
 router.post("/manage", route(manage));
 router.post("/cancel", route(cancel));
+router.post("/change", route(change));
 
 router.use(notFound);
 router.use(errorHandler);

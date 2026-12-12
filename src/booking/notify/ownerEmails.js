@@ -1,11 +1,11 @@
-// The emails the owner gets: a new booking, and a customer cancelling one.
-import { escapeHtml, mapsLink, prettyPhone, whenLabel } from "./format.js";
+// The emails the owner gets: a new booking, a customer moving one, and a
+// customer cancelling one. The HTML is in ./ownerEmailHtml.js.
+import { mapsLink, prettyPhone, whenLabel } from "./format.js";
+import { ownerEmailHtml, sourceLabel } from "./ownerEmailHtml.js";
+import { receivedText } from "./ownerTexts.js";
 
-export function ownerEmail(booking, config) {
-  const when = whenLabel(booking.start);
-  const subject = `${config.emailSubjectPrefix}New booking: ${when} - ${booking.serviceLabel}`;
-  const lines = [
-    `When: ${when}`,
+function plainDetails(booking) {
+  return [
     `Service: ${booking.serviceLabel}`,
     ...(booking.issue ? [`What's wrong: ${booking.issue}`] : []),
     `Device: ${booking.device}`,
@@ -15,34 +15,50 @@ export function ownerEmail(booking, config) {
     `Map: ${mapsLink(booking.address)}`,
     booking.email ? `Email: ${booking.email}` : null,
     `Notes: ${booking.notes || "none"}`,
-    `Lead source: ${booking.leadSource}`,
-    `SMS consent: ${booking.smsConsent ? "yes" : "no"}`,
+    `Found us: ${sourceLabel(booking.leadSource)}`,
+    `Texts OK: ${booking.smsConsent ? "yes" : "not asked for"}`,
     booking.calendarLink ? `Calendar: ${booking.calendarLink}` : null,
     `Booking ID: ${booking.bookingId}`
   ].filter(Boolean);
-  const row = (label, value) => `<tr><td style="padding:4px 12px 4px 0;color:#4c669a">${label}</td><td style="padding:4px 0">${value}</td></tr>`;
-  const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;color:#0d121b">
-<p style="font-size:17px;margin:0 0 12px"><strong>${escapeHtml(when)}</strong> - ${escapeHtml(booking.serviceLabel)}</p>
-<table style="border-collapse:collapse">
-${row("Device", escapeHtml(booking.device))}
-${row("Customer", escapeHtml(booking.name))}
-${row("Phone", `<a href="tel:${escapeHtml(booking.phone)}">${escapeHtml(prettyPhone(booking.phone))}</a>`)}
-${row("Address", `<a href="${escapeHtml(mapsLink(booking.address))}">${escapeHtml(booking.address)}</a>`)}
-${booking.issue ? row("What's wrong", escapeHtml(booking.issue)) : ""}
-${booking.email ? row("Email", escapeHtml(booking.email)) : ""}
-${row("Notes", escapeHtml(booking.notes || "none"))}
-${row("Lead source", escapeHtml(booking.leadSource))}
-${row("SMS consent", booking.smsConsent ? "yes" : "no")}
-${booking.calendarLink ? row("Calendar", `<a href="${escapeHtml(booking.calendarLink)}">Open event</a>`) : ""}
-${row("Booking ID", escapeHtml(booking.bookingId))}
-</table></div>`;
-  return { subject, text: lines.join("\n"), html };
+}
+
+export function ownerEmail(booking, config) {
+  const when = whenLabel(booking.start);
+  const subject = `${config.emailSubjectPrefix}New booking: ${when} - ${booking.serviceLabel}`;
+  const text = [`When: ${when}`, ...plainDetails(booking), "", `Text to send them: ${receivedText(booking, config)}`].join("\n");
+  return { subject, text, html: ownerEmailHtml(booking, config, { kind: "new" }) };
+}
+
+// The customer moved their visit from the link in their email.
+export function ownerMovedEmail(booking, config, { from, oldEvent = "deleted" }) {
+  const when = whenLabel(booking.start);
+  const was = whenLabel(from.start);
+  const subject = `${config.emailSubjectPrefix}Moved by customer: ${when} - ${booking.serviceLabel}`;
+  const text = [
+    `${booking.name} moved their visit from the link in their confirmation email.`,
+    "",
+    `Now: ${when}`,
+    `Was: ${was}`,
+    ...plainDetails(booking),
+    "",
+    oldEvent === "delete_failed"
+      ? "The new time is on Google Calendar, but the OLD event could NOT be removed. Delete it by hand."
+      : "The Google Calendar event was moved to the new time.",
+    "",
+    `Text to send them: ${receivedText(booking, config)}`
+  ].join("\n");
+  const note = `Was ${was}${oldEvent === "delete_failed" ? ". Delete the old calendar event by hand." : ""}`;
+  return { subject, text, html: ownerEmailHtml(booking, config, { kind: "moved", note }) };
 }
 
 export function ownerCancelEmail(booking, config, { calendarEvent }) {
   const when = whenLabel(booking.start);
   const subject = `${config.emailSubjectPrefix}Cancelled by customer: ${when} - ${booking.serviceLabel}`;
-  const lines = [
+  const eventLine =
+    calendarEvent === "delete_failed"
+      ? "The Google Calendar event could NOT be removed. Delete it by hand."
+      : "The Google Calendar event was removed and the time is open again.";
+  const text = [
     `${booking.name} cancelled their visit from the link in their confirmation email.`,
     "",
     `When: ${when}`,
@@ -52,10 +68,7 @@ export function ownerCancelEmail(booking, config, { calendarEvent }) {
     `Address: ${booking.address}`,
     `Booking ID: ${booking.bookingId}`,
     "",
-    calendarEvent === "delete_failed"
-      ? "The Google Calendar event could NOT be removed. Delete it by hand."
-      : "The Google Calendar event was removed and the time is open again."
-  ];
-  const text = lines.join("\n");
-  return { subject, text, html: `<pre style="font-family:system-ui,sans-serif;font-size:15px;white-space:pre-wrap">${escapeHtml(text)}</pre>` };
+    eventLine
+  ].join("\n");
+  return { subject, text, html: ownerEmailHtml(booking, config, { kind: "cancelled", note: eventLine }) };
 }

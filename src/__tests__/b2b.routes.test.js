@@ -80,7 +80,8 @@ describe("business accounts", () => {
     expect(business).toMatchObject({
       name: "GameStop #4821",
       contactName: "Dana",
-      phone: "713-555-0100",
+      // Saved in the one phone format, however it was typed.
+      phone: "(713) 555-0100",
       address: "100 Main St, Houston, TX 77002",
       taxExempt: true,
       taxExemptId: "32012345678"
@@ -93,7 +94,7 @@ describe("business accounts", () => {
     // A partial update leaves everything it does not mention alone.
     const updated = await authed(request(app).put(`/api/reference-options/${business._id}`)).send({ taxExempt: false });
     expect(updated.status).toBe(200);
-    expect(updated.body).toMatchObject({ name: "GameStop #4821", phone: "713-555-0100", taxExempt: false, taxExemptId: "32012345678" });
+    expect(updated.body).toMatchObject({ name: "GameStop #4821", phone: "(713) 555-0100", taxExempt: false, taxExemptId: "32012345678" });
 
     const removed = await authed(request(app).delete(`/api/reference-options/${business._id}`));
     expect(removed.status).toBe(200);
@@ -133,7 +134,7 @@ describe("B2B records", () => {
       salesTax: 0,
       netProfit: 100,
       customerName: "GameStop #4821",
-      customerPhone: "713-555-0100",
+      customerPhone: "(713) 555-0100",
       customerEmail: "store4821@example.com",
       customerAddress: "100 Main St, Houston, TX 77002",
       customerOptionId: null
@@ -248,7 +249,7 @@ describe("B2B records", () => {
       taxExempt: true,
       salesTax: 0,
       customerName: "GameStop #4821",
-      customerPhone: "713-555-0100",
+      customerPhone: "(713) 555-0100",
       customerOptionId: null
     });
 

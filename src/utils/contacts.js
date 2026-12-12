@@ -18,6 +18,16 @@ export function normalizePhoneKey(value) {
   return digits;
 }
 
+// The one phone format used everywhere (Kpital OS, the booking site, emails):
+// "(346) 555-0123". Anything that isn't a 10-digit US number (a number abroad,
+// one with an extension) is kept as typed. Mirrors the app's lib/phone.ts.
+export function formatPhone(value) {
+  const raw = String(value ?? "").trim();
+  if (/^\+\s*[02-9]/.test(raw)) return raw;
+  const national = normalizePhoneKey(raw);
+  return national.length === 10 ? `(${national.slice(0, 3)}) ${national.slice(3, 6)}-${national.slice(6)}` : raw;
+}
+
 // E.164 for US numbers (+15125550142). Returns "" if
 // the number isn't a plausible US 10-digit line, so callers can skip rather than
 // hand the carrier something it will reject and bill for.
@@ -54,6 +64,8 @@ export function isPlaceholderName(name, phone, instagram) {
   const trimmed = String(name || "").trim();
   if (!trimmed) return true;
   if (trimmed === String(phone || "").trim()) return true;
+  const phoneKey = normalizePhoneKey(phone);
+  if (phoneKey && /^[\d\s().+-]+$/.test(trimmed) && normalizePhoneKey(trimmed) === phoneKey) return true;
   const handle = normalizeInstagramHandle(instagram);
   return Boolean(handle) && trimmed === `@${handle}`;
 }

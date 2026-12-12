@@ -75,7 +75,15 @@ const bookingSchema = new mongoose.Schema(
     calendarLink: { type: String, default: "" },
     cancelledAt: { type: Date, default: null },
     // "owner" (Kpital OS or the cancel script) or "customer" (their email link).
-    cancelledBy: { type: String, enum: ["", "owner", "customer"], default: "" }
+    cancelledBy: { type: String, enum: ["", "owner", "customer"], default: "" },
+    // Times the customer moved the visit from their email link, and the last time.
+    changeCount: { type: Number, default: 0 },
+    changedAt: { type: Date, default: null },
+    // The job record the owner logged for this visit (Appointments screen).
+    entryId: { type: mongoose.Schema.Types.ObjectId, default: null },
+    loggedAt: { type: Date, default: null },
+    // When the review request email went out (once per booking).
+    reviewRequestedAt: { type: Date, default: null }
   },
   { timestamps: true }
 );

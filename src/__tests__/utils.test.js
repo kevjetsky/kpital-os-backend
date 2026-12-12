@@ -6,7 +6,9 @@ import {
   normalizePhoneKey,
   normalizeInstagramHandle,
   toPaymentMethod,
-  deriveCustomerName
+  deriveCustomerName,
+  formatPhone,
+  isPlaceholderName
 } from "../utils.js";
 
 describe("roundMoney", () => {
@@ -98,6 +100,29 @@ describe("normalizePhoneKey", () => {
   it("returns empty string for no digits", () => {
     expect(normalizePhoneKey("")).toBe("");
     expect(normalizePhoneKey("n/a")).toBe("");
+  });
+});
+
+describe("formatPhone", () => {
+  it("saves every US number the one way: (346) 555-0123", () => {
+    for (const typed of ["3465550123", "346-555-0123", "346.555.0123", "+13465550123", "+1 (346) 555-0123", " (346)555-0123 "]) {
+      expect(formatPhone(typed), typed).toBe("(346) 555-0123");
+    }
+  });
+
+  it("keeps anything else as typed", () => {
+    expect(formatPhone("")).toBe("");
+    expect(formatPhone(undefined)).toBe("");
+    expect(formatPhone("555-0199")).toBe("555-0199");
+    expect(formatPhone("+52 55 1234 5678")).toBe("+52 55 1234 5678");
+    expect(formatPhone("346-555-0123 ext 4")).toBe("346-555-0123 ext 4");
+  });
+
+  it("still knows a customer saved under their number has no name yet", () => {
+    expect(isPlaceholderName("3465550123", "(346) 555-0123", "")).toBe(true);
+    expect(isPlaceholderName("(346) 555-0123", "(346) 555-0123", "")).toBe(true);
+    expect(isPlaceholderName("Ana", "(346) 555-0123", "")).toBe(false);
+    expect(isPlaceholderName("Pawn 346", "(346) 555-0123", "")).toBe(false);
   });
 });
 

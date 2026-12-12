@@ -1,6 +1,6 @@
 // Business (B2B account) profile fields, read from a create or update request.
 import { MAX_PAYMENT_TERMS_DAYS } from "../constants.js";
-import { formatCustomerAddress, normalizeAddressField, normalizePhoneKey, startOfUtcDay } from "../utils.js";
+import { formatCustomerAddress, formatPhone, normalizeAddressField, normalizePhoneKey, startOfUtcDay } from "../utils.js";
 
 // Business (B2B account) fields. Anything the request leaves out keeps the
 // stored value, so a partial update never blanks the rest of the profile.
@@ -15,7 +15,7 @@ export function readBusinessFields(body, existing = {}) {
   const city = addressPart("city");
   const state = addressPart("state");
   const postalCode = addressPart("postalCode");
-  const phone = text("phone");
+  const phone = formatPhone(text("phone"));
 
   let paymentTermsDays = Number(existing.paymentTermsDays) || 0;
   if (has("paymentTermsDays")) {

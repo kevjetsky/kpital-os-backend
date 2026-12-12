@@ -30,6 +30,14 @@ const DEFAULTS = {
   // The website, for the cancel link in the customer's email when the booking
   // did not come from one of the allowed origins.
   BOOKING_SITE_URL: "https://we-fix-consoles.com",
+  // Who the owner's texts to customers come from ("This is Kevin from ..."),
+  // where the owner's emails link into Kpital OS, and the Google review page
+  // the review request email opens.
+  BOOKING_OWNER_NAME: "Kevin",
+  BOOKING_APP_URL: "https://os.kpitaltech.com",
+  BOOKING_REVIEW_URL: "https://g.page/r/Caxte1x8pJY0EBM/review",
+  // How many times a customer can move their visit from their email link.
+  BOOKING_MAX_CHANGES: 3,
   BOOKING_RATE_CHECK_AREA_PER_HOUR: 10,
   // Addresses that could not be found count apart, so a customer retrying a
   // typo is not locked out of checking the right address.
@@ -87,6 +95,10 @@ export function loadBookingConfig(env = process.env) {
     allowedOrigins: list(get("BOOKING_ALLOWED_ORIGINS")),
     allowedOriginSuffixes: list(get("BOOKING_ALLOWED_ORIGIN_SUFFIXES")),
     siteUrl: text(get("BOOKING_SITE_URL"), DEFAULTS.BOOKING_SITE_URL).replace(/\/+$/, ""),
+    ownerName: text(get("BOOKING_OWNER_NAME"), DEFAULTS.BOOKING_OWNER_NAME),
+    appUrl: text(get("BOOKING_APP_URL"), DEFAULTS.BOOKING_APP_URL).replace(/\/+$/, ""),
+    reviewUrl: text(get("BOOKING_REVIEW_URL"), DEFAULTS.BOOKING_REVIEW_URL),
+    maxChanges: number(get("BOOKING_MAX_CHANGES"), DEFAULTS.BOOKING_MAX_CHANGES),
     serviceArea: parseServiceArea(env.BOOKING_SERVICE_AREA_GEOJSON),
     // The business whose calendar, jobs and settings the booking page uses.
     ownerAccountId: text(env.GOOGLE_CALENDAR_ACCOUNT_ID, ""),

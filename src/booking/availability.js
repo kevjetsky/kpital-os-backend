@@ -6,6 +6,7 @@
 //  - online holds and just-made bookings block their time too.
 // Every grid slot can be booked, the day's last one (21:00) included; the only
 // limit on getting home late is the owner's own "home by" setting.
+import { listDayEvents } from "../services/googleCalendar.js";
 import { findSlots } from "../slotFinder/service.js";
 import { listBookedJobEvents } from "../slotFinder/bookedJobs.js";
 import { addMinutes, chicagoInstant, toChicagoRfc3339 } from "../slotFinder/time.js";
@@ -28,10 +29,16 @@ function lockEvents(locks, date) {
 /**
  * Map of date -> [{ start: "HH:MM", at: Date, recommended }] for the customer at
  * `address`, checking the dates one after another so drive times repeat from
- * the cache.
+ * the cache. A customer moving their visit (`changing`: { bookingId, eventId })
+ * does not have their own visit in the way.
  */
-export async function offeredByDate({ dates, address, accountId, settings, config, now, drive, exceptHoldId = null, addressKey = null }) {
-  const locks = await activeLocks(accountId, dates, now, { exceptHoldId, addressKey });
+export async function offeredByDate({ dates, address, accountId, settings, config, now, drive, exceptHoldId = null, addressKey = null, changing = null }) {
+  const locks = (await activeLocks(accountId, dates, now, { exceptHoldId, addressKey })).filter(
+    (lock) => !(changing?.bookingId && lock.bookingId === changing.bookingId)
+  );
+  const fetchCalendarItems = changing?.eventId
+    ? async (day) => (await listDayEvents(day)).filter((item) => item?.id !== changing.eventId)
+    : listDayEvents;
   const earliest = addMinutes(now, config.minLeadMinutes);
   const out = new Map();
   for (const date of dates) {
@@ -43,6 +50,7 @@ export async function offeredByDate({ dates, address, accountId, settings, confi
     const result = await findSlots(
       { date, address, durationMinutes: config.jobMinutes, settings: { ...settings, slotStarts }, now },
       {
+        fetchCalendarItems,
         getDriveMatrix: drive,
         fetchBookedJobs: async (day) => [...(await listBookedJobEvents(accountId, day)), ...lockEvents(locks, day)],
         // The Slot Finder's "nearby booking" hint is for the owner, not the customer.

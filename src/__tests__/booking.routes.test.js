@@ -9,6 +9,7 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 import bcrypt from "bcryptjs";
 import app from "../app.js";
 import { Settings } from "../models/Settings.js";
+import { Entry } from "../models/Entry.js";
 import { Booking, BookingLock, BookingTurnedAway } from "../booking/models.js";
 import { clearBookingDriveCache } from "../booking/drive.js";
 import { clearCalendarTokenCache } from "../services/googleCalendar.js";
@@ -829,3 +830,149 @@ describe("the owner's bookings", () => {
     expect((await authed(request(app).get("/api/bookings"))).status).toBe(403);
   });
 });
+
+describe("the customer's change-time link", () => {
+  const tokenOf = (mail, path) => {
+    const match = mail.text.match(new RegExp(`https://\\S+/book/${path}#t=([\\w.-]+)`));
+    expect(match, mail.text).toBeTruthy();
+    return match[1];
+  };
+  const bookWithEmail = async (key) => {
+    process.env.BOOKING_EMAIL_FROM = "We-Fix-Consoles <bookings@we-fix-consoles.com>";
+    const picked = await holdFirstSlot();
+    const booked = await book(picked.hold.holdId, key, { email: "ana@example.com" });
+    expect(booked.status, JSON.stringify(booked.body)).toBe(200);
+    const mail = google.emails.find((m) => m.to[0] === "ana@example.com");
+    expect(mail.html).toContain("Change my time");
+    expect(tokenOf(mail, "cancel")).toBe(tokenOf(mail, "change"));
+    return { ...picked, booked: booked.body, token: tokenOf(mail, "change") };
+  };
+  const holdOn = async (areaToken, start) => {
+    const held = await call("post", "/hold", { body: { areaToken, start }, ip: freshIp() });
+    expect(held.status, JSON.stringify(held.body)).toBe(200);
+    return held.body.holdId;
+  };
+
+  it("opens with its own area token, moves the visit to a held time: new event, old one removed, both told", async () => {
+    const { hold, day, areaToken, booked, token } = await bookWithEmail("change-key-1");
+    const opened = await call("post", "/manage", { body: { token } });
+    expect(opened.body).toMatchObject({ bookingId: booked.bookingId, canChange: true, changesLeft: 3 });
+    expect(opened.body.areaToken).toBeTruthy();
+
+    // Their own visit is not in their way; for anyone else the time is taken.
+    const mine = await call("get", `/slots?areaToken=${encodeURIComponent(opened.body.areaToken)}&date=${day.date}`, { ip: freshIp() });
+    expect(mine.body.some((s) => s.start === hold.start)).toBe(true);
+    const others = await call("get", `/slots?areaToken=${encodeURIComponent(areaToken)}&date=${day.date}`, { ip: freshIp() });
+    expect(others.body.some((s) => s.start === hold.start)).toBe(false);
+
+    const target = mine.body.find((s) => s.start !== hold.start).start;
+    const holdId = await holdOn(opened.body.areaToken, target);
+    const ownerMailsBefore = google.emails.filter((m) => m.to[0] === "owner@example.com").length;
+    const moved = await call("post", "/change", { body: { token, holdId } });
+    expect(moved.status, JSON.stringify(moved.body)).toBe(200);
+    expect(moved.body).toMatchObject({ start: target, status: "booked", changesLeft: 2 });
+
+    expect(google.inserted.map((e) => e.id)).toEqual(["evt1", "evt2"]);
+    expect(google.deleted).toEqual(["evt1"]);
+    const saved = await Booking.findOne({ accountId }).lean();
+    expect(saved).toMatchObject({ eventId: "evt2", changeCount: 1 });
+    expect(saved.start.toISOString()).toBe(new Date(target).toISOString());
+    const ownerMails = google.emails.filter((m) => m.to[0] === "owner@example.com");
+    expect(ownerMails).toHaveLength(ownerMailsBefore + 1);
+    expect(ownerMails.at(-1).subject).toMatch(/^Moved by customer: /);
+    expect(ownerMails.at(-1).html).toContain("Visit moved");
+    const customerMails = google.emails.filter((m) => m.to[0] === "ana@example.com");
+    expect(customerMails).toHaveLength(2);
+    expect(customerMails[1].subject).toMatch(/^Visit moved: /);
+    expect(customerMails[1].html).toContain("Your visit was moved");
+
+    // The old time is open again for others.
+    const after = await call("get", `/slots?areaToken=${encodeURIComponent(areaToken)}&date=${day.date}`, { ip: freshIp() });
+    expect(after.body.some((s) => s.start === hold.start)).toBe(true);
+  });
+
+  it("refuses a hold for another address, a cancelled visit, and more moves than allowed", async () => {
+    process.env.BOOKING_MAX_CHANGES = "1";
+    try {
+      const { day, booked, token } = await bookWithEmail("change-key-2");
+      const elsewhere = await holdFirstSlot(ELM);
+      const wrong = await call("post", "/change", { body: { token, holdId: elsewhere.hold.holdId } });
+      expect(wrong.status).toBe(409);
+      expect(wrong.body.error).toBe("hold_expired");
+
+      const opened = await call("post", "/manage", { body: { token } });
+      const slots = await call("get", `/slots?areaToken=${encodeURIComponent(opened.body.areaToken)}&date=${day.date}`, { ip: freshIp() });
+      const target = slots.body.find((s) => s.start !== opened.body.start).start;
+      const first = await call("post", "/change", { body: { token, holdId: await holdOn(opened.body.areaToken, target) } });
+      expect(first.status, JSON.stringify(first.body)).toBe(200);
+      expect(first.body).toMatchObject({ canChange: false, changesLeft: 0 });
+      const again = await call("post", "/manage", { body: { token } });
+      expect(again.body.canChange).toBe(false);
+      expect(again.body.areaToken).toBeUndefined();
+      const limit = await call("post", "/change", { body: { token, holdId: "0".repeat(24) } });
+      expect(limit.status).toBe(409);
+      expect(limit.body.error).toBe("change_limit");
+
+      await authed(request(app).post(`/api/bookings/${booked.bookingId}/cancel`));
+      const cancelled = await call("post", "/change", { body: { token, holdId: "0".repeat(24) } });
+      expect(cancelled.body.error).toBe("booking_cancelled");
+    } finally {
+      delete process.env.BOOKING_MAX_CHANGES;
+    }
+  });
+});
+
+describe("the owner's appointments", () => {
+  const newEntry = (owner = accountId) =>
+    Entry.create({ accountId: owner, date: new Date(NOW), type: "Repair", income: 120, customerName: "Carlos Test", customerPhone: "+13465550123" });
+
+  it("new-booking email: a ready-made text to the customer, in their language", async () => {
+    const { hold } = await holdFirstSlot();
+    await book(hold.holdId, "owner-text-1", { language: "es" });
+    const owner = google.emails.find((m) => m.to[0] === "owner@example.com");
+    expect(owner.html).toContain("Text Carlos");
+    expect(owner.html).toContain("sms:+13465550123?&amp;body=");
+    const list = await authed(request(app).get("/api/bookings"));
+    const { texts } = list.body[0];
+    expect(texts.received.body).toMatch(/^¡Hola Carlos! Soy Kevin de We-Fix-Consoles\. Ya recibimos su cita para el /);
+    expect(texts.onMyWay.href.startsWith("sms:+13465550123?&body=")).toBe(true);
+  });
+
+  it("logs a job record for a visit and asks for a review once; the list shows the record", async () => {
+    process.env.BOOKING_EMAIL_FROM = "We-Fix-Consoles <bookings@we-fix-consoles.com>";
+    const { hold } = await holdFirstSlot();
+    const booked = await book(hold.holdId, "owner-log-1", { email: "ana@example.com" });
+    const { bookingId } = booked.body;
+    const entry = await newEntry();
+
+    expect((await authed(request(app).post(`/api/bookings/${bookingId}/logged`).send({ entryId: "nope" }))).status).toBe(400);
+    const otherAccount = await newEntry(new mongoose.Types.ObjectId());
+    expect((await authed(request(app).post(`/api/bookings/${bookingId}/logged`).send({ entryId: String(otherAccount._id) }))).status).toBe(404);
+
+    const logged = await authed(request(app).post(`/api/bookings/${bookingId}/logged`).send({ entryId: String(entry._id), askForReview: true }));
+    expect(logged.body).toEqual({ ok: true, review: "sent" });
+    const review = google.emails.filter((m) => m.subject === "Carlos, how did we do? ⭐");
+    expect(review).toHaveLength(1);
+    expect(review[0]).toMatchObject({ to: ["ana@example.com"], from: "We-Fix-Consoles <bookings@we-fix-consoles.com>", reply_to: "owner@example.com" });
+    expect(review[0].html).toContain("https://g.page/r/Caxte1x8pJY0EBM/review");
+
+    const list = await authed(request(app).get("/api/bookings"));
+    expect(list.body[0].entry).toMatchObject({ _id: String(entry._id), total: 120 });
+    expect(list.body[0].reviewRequestedAt).toBeTruthy();
+
+    const again = await authed(request(app).post(`/api/bookings/${bookingId}/review`));
+    expect(again.body).toEqual({ ok: false, review: "already_sent" });
+    expect(google.emails.filter((m) => m.subject === "Carlos, how did we do? ⭐")).toHaveLength(1);
+  });
+
+  it("a visit without an email is logged without a review request", async () => {
+    const { hold } = await holdFirstSlot();
+    const booked = await book(hold.holdId, "owner-log-2");
+    expect(booked.status, JSON.stringify(booked.body)).toBe(200);
+    const entry = await newEntry();
+    const logged = await authed(request(app).post(`/api/bookings/${booked.body.bookingId}/logged`).send({ entryId: String(entry._id), askForReview: true }));
+    expect(logged.body).toEqual({ ok: true, review: "no_email" });
+    expect((await Booking.findOne({ accountId }).lean()).entryId.toString()).toBe(String(entry._id));
+  });
+});
+

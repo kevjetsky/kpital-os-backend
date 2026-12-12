@@ -55,8 +55,13 @@ export const windowDates = (ctx) => {
   return Array.from({ length: ctx.config.windowDays }, (_, i) => addDays(today, i));
 };
 
+// An area token made for a customer moving their visit carries the booking
+// (b) and its calendar event (e), so their own visit is not in the way.
+const changingOf = (area) => (area?.b ? { bookingId: area.b, eventId: area.e || "" } : null);
+
 export async function offered(ctx, area, dates, { exceptHoldId = null } = {}) {
   return offeredByDate({
+    changing: changingOf(area),
     dates,
     address: area.a,
     accountId: ctx.config.ownerAccountId,

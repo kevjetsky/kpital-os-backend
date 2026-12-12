@@ -1,19 +1,15 @@
 // POST /book: book a held window (Idempotency-Key header).
 import { deleteEvent, insertEvent } from "../../services/googleCalendar.js";
-import { addMinutes, chicagoTime, toChicagoRfc3339 } from "../../slotFinder/time.js";
-import { signCancelToken } from "../area.js";
-import { allowedOrigin } from "../http/cors.js";
+import { chicagoTime, toChicagoRfc3339 } from "../../slotFinder/time.js";
 import { context, freshSlots, waitForNotify, windowFits } from "../http/context.js";
 import { HttpError, log } from "../http/errors.js";
 import { rateLimit, requireTurnstile } from "../http/guards.js";
+import { customerLinks } from "../http/links.js";
 import { Booking } from "../models.js";
 import { maskPhone, notifyBooking } from "../notify.js";
 import { beginRequest, capReason, claimHold, endRequest, getHold, markBooked, releaseHold } from "../store.js";
 import { bookingCode } from "../text.js";
 import { validateBooking } from "../validate.js";
-
-// The cancel link keeps opening (to say the visit is over) this long after it.
-const CANCEL_LINK_DAYS_AFTER = 14;
 
 function readIdempotencyKey(req) {
   const idempotencyKey = String(req.get("Idempotency-Key") || "");
@@ -57,7 +53,8 @@ async function claimWindow(ctx, body, claim) {
   return { details, hold, area, date, hhmm };
 }
 
-function calendarEventFor({ details, area, start, end, bookingId, config }) {
+// The Google Calendar event for a booking (new, or moved to another time).
+export function calendarEventFor({ details, area, start, end, bookingId, config }) {
   return {
     summary: `${details.serviceLabel} - ${details.name}`,
     location: area.a,
@@ -116,15 +113,6 @@ async function recordBooking(ctx, { details, hold, area, date }) {
   }
 }
 
-// The cancel link points back to the site the customer booked on (the live
-// site, or a preview while testing).
-function cancelUrlFor(req, ctx, bookingId, end) {
-  const origin = String(req.headers.origin || "").replace(/\/+$/, "");
-  const site = origin && allowedOrigin(origin, ctx.config) ? origin : ctx.config.siteUrl;
-  const cancelToken = signCancelToken(bookingId, ctx.config.areaTokenSecret, { expiresAt: addMinutes(end, CANCEL_LINK_DAYS_AFTER * 24 * 60) });
-  return `${site}/book/cancel#t=${cancelToken}`;
-}
-
 export async function book(req, res) {
   const ctx = await context(req);
   const idempotencyKey = readIdempotencyKey(req);
@@ -148,11 +136,11 @@ export async function book(req, res) {
 
     const { details, area, date, hhmm } = window;
     const result = { bookingId, start: toChicagoRfc3339(start), end: toChicagoRfc3339(end), address: area.a, service: details.serviceLabel, console: details.device };
-    const cancelUrl = cancelUrlFor(req, ctx, bookingId, end);
+    const links = customerLinks(req, ctx, bookingId, end);
     await endRequest(idempotencyKey, result);
     log("booking_confirmed", { bookingId, date, time: hhmm, service: details.service, phone: maskPhone(details.phone) });
 
-    await waitForNotify(notifyBooking(booking.toObject(), ctx.config, { cancelUrl }));
+    await waitForNotify(notifyBooking(booking.toObject(), ctx.config, links));
     return res.json(result);
   } catch (error) {
     if (claim.holdId) await releaseHold(accountId, claim.holdId).catch(() => {});

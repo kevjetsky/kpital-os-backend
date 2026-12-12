@@ -129,10 +129,20 @@ const FILTERS = [
     if (searchText) {
       const pattern = searchRegex(searchText);
       query.$or = SEARCH_FIELDS.map((field) => ({ [field]: pattern }));
+      const phone = phonePattern(searchText);
+      if (phone) query.$or.push({ customerPhone: phone });
     }
     return null;
   }
 ];
+
+// A search that is a phone number, or part of one ("3465550123", "346-555"),
+// finds it however the number was saved: "(346) 555-0123", "346.555.0123".
+function phonePattern(text) {
+  if (!/^[\d\s().+-]+$/.test(text)) return null;
+  const digits = text.replace(/\D/g, "").slice(0, 15);
+  return digits.length >= 3 ? new RegExp(digits.split("").join("\\D*")) : null;
+}
 
 // The Mongo filter for GET /api/entries from its query string.
 // Returns { query } or { error }.

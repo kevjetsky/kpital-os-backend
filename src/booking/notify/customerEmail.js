@@ -29,7 +29,7 @@ function googleCalendarLink(booking, details) {
 // The confirmation in the website's style: table layout and inline styles, so
 // it holds up in Gmail, Outlook and phone mail apps. Fredoka loads where the
 // app allows web fonts; elsewhere it falls back to Trebuchet/Arial.
-function customerEmailHtml(booking, config, { cancelUrl, words }) {
+function customerEmailHtml(booking, config, { cancelUrl, changeUrl, moved, words }) {
   const e = escapeHtml;
   const phone = prettyPhone(config.businessPhone);
   const when = longWhen(booking, words);
@@ -39,10 +39,17 @@ function customerEmailHtml(booking, config, { cancelUrl, words }) {
     `<tr><td valign="top" style="padding:5px 12px 5px 0;width:72px;color:${BRAND.muted};font-size:14px">${e(label)}</td><td valign="top" style="padding:5px 0;font-size:14px;font-weight:600;color:${BRAND.text};${extra}">${e(value)}</td></tr>`;
   const button = (href, label, style) =>
     `<a href="${e(href)}" style="display:block;text-align:center;text-decoration:none;border-radius:12px;font-family:${BRAND.font};${style}">${e(label)}</a>`;
-  const cancel = cancelUrl
+  // "Change my time" and "Cancel my visit", side by side.
+  const manageButtons = [
+    changeUrl ? button(changeUrl, words.changeButton, `padding:12px 8px;border:1px solid ${BRAND.line};background:#ffffff;color:${BRAND.primary};font-size:15px;font-weight:600`) : "",
+    cancelUrl ? button(cancelUrl, words.cancelButton, `padding:12px 8px;border:1px solid ${BRAND.line};background:#ffffff;color:#dc2626;font-size:15px;font-weight:600`) : ""
+  ].filter(Boolean);
+  const cancel = manageButtons.length
     ? `<tr><td style="padding:24px 0 0;border-top:1px solid ${BRAND.line}">
-<p style="margin:0 0 10px;font-size:14px;color:${BRAND.muted};text-align:center">${e(words.cancelLine)}</p>
-${button(cancelUrl, words.cancelButton, `padding:12px 16px;border:1px solid ${BRAND.line};background:#ffffff;color:#dc2626;font-size:15px;font-weight:600`)}
+<p style="margin:0 0 10px;font-size:14px;color:${BRAND.muted};text-align:center">${e(manageButtons.length > 1 ? words.manageLine : changeUrl ? words.changeLine : words.cancelLine)}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${manageButtons
+        .map((cell, i) => `<td width="${manageButtons.length > 1 ? 50 : 100}%" style="padding:0 ${i === 0 && manageButtons.length > 1 ? 6 : 0}px 0 ${i > 0 ? 6 : 0}px">${cell}</td>`)
+        .join("")}</tr></table>
 </td></tr>`
     : "";
   return `<!doctype html>
@@ -52,7 +59,7 @@ ${button(cancelUrl, words.cancelButton, `padding:12px 16px;border:1px solid ${BR
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
-<title>${e(words.title)}</title>
+<title>${e(moved ? words.movedTitle : words.title)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body style="margin:0;padding:0;background:${BRAND.page};">
@@ -70,8 +77,8 @@ ${button(cancelUrl, words.cancelButton, `padding:12px 16px;border:1px solid ${BR
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td align="center" style="padding-bottom:20px;">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="64" height="64" align="center" valign="middle" style="width:64px;height:64px;border-radius:32px;background:#dcfce7;color:#16a34a;font-size:34px;font-weight:700;line-height:64px">&#10003;</td></tr></table>
-<h1 style="margin:16px 0 4px;font-size:28px;line-height:1.2;font-weight:700;color:${BRAND.text}">${e(words.title)}</h1>
-<p style="margin:0;font-size:15px;color:${BRAND.muted}">${e(words.sub)}</p>
+<h1 style="margin:16px 0 4px;font-size:28px;line-height:1.2;font-weight:700;color:${BRAND.text}">${e(moved ? words.movedTitle : words.title)}</h1>
+<p style="margin:0;font-size:15px;color:${BRAND.muted}">${e(moved ? words.movedSub : words.sub)}</p>
 </td></tr>
 <tr><td style="background:${BRAND.card};border:1px solid ${BRAND.line};border-radius:16px;padding:12px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
@@ -104,18 +111,19 @@ ${cancel}
 </html>`;
 }
 
-// cancelUrl: the customer's own cancel link (see signCancelToken).
-export function customerEmail(booking, config, { cancelUrl = "" } = {}) {
+// cancelUrl, changeUrl: the customer's own links (see http/links.js). moved:
+// the visit was just moved to this time (a new confirmation).
+export function customerEmail(booking, config, { cancelUrl = "", changeUrl = "", moved = false } = {}) {
   const es = booking.language === "es";
   const words = EMAIL_WORDS[es ? "es" : "en"];
   const when = whenLabel(booking.start, booking.language);
   const win = windowLabel(booking.start, booking.end);
   const day = when.split(",")[0];
-  const subject = es ? `Cita confirmada: ${when}` : `Booking confirmed: ${when}`;
+  const subject = moved ? (es ? `Cita cambiada: ${when}` : `Visit moved: ${when}`) : es ? `Cita confirmada: ${when}` : `Booking confirmed: ${when}`;
   // Plain-text copy for mail apps that don't show HTML.
   const body = es
     ? `Su cita con We-Fix-Consoles está confirmada.\n\nLlegada: entre ${win.start} y ${win.end}, ${day}\nServicio: ${serviceName(booking)}\nEquipo: ${deviceName(booking)}\nDirección: ${booking.address}\n\n¿Preguntas o cambios? Escríbanos un mensaje al ${prettyPhone(config.businessPhone)}.\nReserva ${booking.bookingId}`
     : `Your We-Fix-Consoles visit is booked.\n\nArriving: between ${win.start} and ${win.end}, ${day}\nService: ${booking.serviceLabel}\nDevice: ${booking.device}\nAddress: ${booking.address}\n\nQuestions or changes? Text us at ${prettyPhone(config.businessPhone)}.\nBooking ${booking.bookingId}`;
-  const text = cancelUrl ? `${body}\n\n${words.cancelLine}\n${cancelUrl}` : body;
-  return { subject, text, html: customerEmailHtml(booking, config, { cancelUrl, words }) };
+  const text = [body, changeUrl ? `${words.changeLine}\n${changeUrl}` : "", cancelUrl ? `${words.cancelLine}\n${cancelUrl}` : ""].filter(Boolean).join("\n\n");
+  return { subject, text, html: customerEmailHtml(booking, config, { cancelUrl, changeUrl, moved, words }) };
 }

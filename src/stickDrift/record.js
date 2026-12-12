@@ -12,6 +12,7 @@ import { PAYMENT_METHODS } from "../constants.js";
 import { chicagoDateString } from "../slotFinder/time.js";
 import { getWorkOrder, hasWorkingLabel } from "./service.js";
 import { StickDriftError } from "./statusMachine.js";
+import { formatPhone } from "../utils.js";
 
 // Once it's fixed: from "repaired" on, cancelled orders never.
 export const RECORD_STATUSES = ["repaired", "paid", "shipped_back", "delivered"];
@@ -22,12 +23,6 @@ const LOCK_MS = 60 * 1000;
 const FALLBACK_SERVICE_NAME = "Stick drift repair (mail-in)";
 
 const toDollars = (cents) => Math.round(Number(cents) || 0) / 100;
-
-function formatPhone(e164) {
-  const digits = String(e164 || "").replace(/\D/g, "");
-  const ten = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
-  return ten.length === 10 ? `+1 (${ten.slice(0, 3)}) ${ten.slice(3, 6)}-${ten.slice(6)}` : String(e164 || "");
-}
 
 function returnAddressText({ street1, street2, city, state, zip }) {
   return [[street1, street2].filter(Boolean).join(" "), city, `${state} ${zip}`].filter(Boolean).join(", ");

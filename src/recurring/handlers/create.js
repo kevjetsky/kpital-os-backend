@@ -1,6 +1,7 @@
 import { RecurringEntry } from "../../models/RecurringEntry.js";
 import {
   asyncHandler,
+  formatPhone,
   parseMoneyInput,
   toStatus,
   toProductServiceType,
@@ -72,7 +73,7 @@ export const create = asyncHandler(async (req, res) => {
   // Reuse reference options the same way entries do, so a recurring template can
   // point at a saved customer / product-service.
   let customerName = String(body.customerName || "").trim();
-  let customerPhone = String(body.customerPhone || "").trim();
+  let customerPhone = formatPhone(body.customerPhone);
   let customerInstagram = normalizeInstagramHandle(body.customerInstagram);
   let customerEmail = String(body.customerEmail || "").trim();
   let customerAddress = String(body.customerAddress || "").trim();

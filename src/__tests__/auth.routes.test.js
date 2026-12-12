@@ -375,5 +375,14 @@ describe("GET /api/entries", () => {
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
     expect(res.body[0].customerName).toBe("Avery Console");
+
+    // Saved in the one phone format, and a phone search finds it however it is typed.
+    expect(res.body[0].customerPhone).toBe("(555) 010-1111");
+    for (const search of ["5550101111", "(555) 010-1111", "010-11"]) {
+      const byPhone = await request(app)
+        .get(`/api/entries?search=${encodeURIComponent(search)}`)
+        .set("Authorization", `Bearer ${token}`);
+      expect(byPhone.body.map((entry) => entry.customerName), search).toEqual(["Avery Console"]);
+    }
   });
 });

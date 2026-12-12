@@ -5,6 +5,7 @@ import {
   deriveCustomerName,
   findCustomerByContact,
   formatCustomerAddress,
+  formatPhone,
   normalizeAddressField,
   normalizeInstagramHandle,
   normalizePhoneKey,
@@ -19,7 +20,7 @@ const duplicateContact = (duplicate) => ({
 
 // The fields of a new customer, or { status, message }.
 export async function newCustomerFields(accountId, body, name) {
-  const phone = String(body?.phone || "").trim();
+  const phone = formatPhone(body?.phone);
   const instagram = normalizeInstagramHandle(body?.instagram);
   if (!phone && !instagram) return { status: 400, message: CONTACT_REQUIRED };
 
@@ -71,7 +72,7 @@ export async function newCustomerFields(accountId, body, name) {
 // leaves out keeps the stored value. Returns { name } or { status, message }.
 export async function applyCustomerChanges(accountId, existing, body, name) {
   const hasOwn = (field) => Object.prototype.hasOwnProperty.call(body || {}, field);
-  const phone = hasOwn("phone") ? String(body?.phone || "").trim() : (existing.phone || "");
+  const phone = hasOwn("phone") ? formatPhone(body?.phone) : (existing.phone || "");
   const instagram = hasOwn("instagram")
     ? normalizeInstagramHandle(body?.instagram)
     : normalizeInstagramHandle(existing.instagram);

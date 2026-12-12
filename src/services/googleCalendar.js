@@ -15,7 +15,7 @@ const REQUEST_TIMEOUT_MS = 8000;
 const REFRESH_EARLY_MS = 60 * 1000;
 const MAX_PAGES = 20;
 // Only what the Slot Finder reads, so attendee lists and descriptions never leave Google.
-const EVENT_FIELDS = "nextPageToken,items(status,summary,location,start,end,transparency,attendees(self,responseStatus))";
+const EVENT_FIELDS = "nextPageToken,items(id,status,summary,location,start,end,transparency,attendees(self,responseStatus))";
 
 const CALENDAR_FAILED = "Google Calendar request failed.";
 const SIGN_IN_EXPIRED =

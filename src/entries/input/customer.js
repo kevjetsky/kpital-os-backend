@@ -1,4 +1,4 @@
-import { normalizeInstagramHandle, resolveReferenceOption } from "../../utils.js";
+import { formatPhone, normalizeInstagramHandle, resolveReferenceOption } from "../../utils.js";
 import { CUSTOMER_REQUIRED_ENTRY_TYPES } from "../../constants.js";
 import { bodyHas } from "../body.js";
 import { backfillCustomerContact, linkOrCreateCustomer } from "../customerLink.js";
@@ -30,6 +30,7 @@ function applyTyped(customer, body, sent) {
   for (const key of TEXT_FIELDS) {
     if (sent(key)) customer[key] = String(body[key] || "").trim();
   }
+  if (sent("customerPhone")) customer.customerPhone = formatPhone(customer.customerPhone);
   if (sent("customerInstagram")) customer.customerInstagram = normalizeInstagramHandle(body.customerInstagram);
   if (sent("customerName") && !sent("customerOptionId")) customer.customerOptionId = null;
 }
