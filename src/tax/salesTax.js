@@ -164,6 +164,16 @@ export function returnLines(months, period, rate) {
   };
 }
 
+/**
+ * The tax the return works out: taxable sales at the rate. A few cents of
+ * rounding between the records and that figure follow the records; a real gap
+ * (a sale that charged no tax, or another rate) follows the return, and tax
+ * collected beyond it is owed too.
+ */
+function taxOnReturn(lines) {
+  return Math.abs(lines.taxAtRate - lines.collected) < 1 ? lines.collected : Math.max(lines.taxAtRate, lines.collected);
+}
+
 const serializeRemittance = (r) => ({
   _id: String(r._id),
   period: r.period,
@@ -203,11 +213,7 @@ export async function getSalesTaxYear(accountId, year, { frequency = "quarterly"
   const periods = salesTaxPeriods(year, frequency).map((period) => {
     const lines = returnLines(months, period, rate);
     const paid = paidFor(period.months);
-    // The tax the return works out: taxable sales at the rate. A few cents of
-    // rounding between the records and that figure follow the records; a real
-    // gap (a sale that charged no tax, or another rate) follows the return,
-    // and tax collected beyond it is owed too.
-    const returnTax = Math.abs(lines.taxAtRate - lines.collected) < 1 ? lines.collected : Math.max(lines.taxAtRate, lines.collected);
+    const returnTax = taxOnReturn(lines);
     const owed = roundMoney(returnTax - paid.remitted - paid.discount);
     const lastMonth = period.months[period.months.length - 1];
     const endIso = isoDate(lastMonth === 12 ? year + 1 : year, lastMonth === 12 ? 1 : lastMonth + 1, 1);
@@ -236,12 +242,13 @@ export async function getSalesTaxYear(accountId, year, { frequency = "quarterly"
   });
 
   const quarters = [1, 2, 3, 4].map((quarter) => {
-    const qMonths = [quarter * 3 - 2, quarter * 3 - 1, quarter * 3];
-    const collected = roundMoney(qMonths.reduce((s, m) => s + months[m - 1].collected, 0));
+    const lines = returnLines(months, { months: [quarter * 3 - 2, quarter * 3 - 1, quarter * 3] }, rate);
+    const returnTax = roundMoney(taxOnReturn(lines));
     const inQuarter = remittances.filter((r) => r.quarter === quarter);
     const remitted = roundMoney(inQuarter.reduce((s, r) => s + (r.amount || 0), 0));
     const discount = roundMoney(inQuarter.reduce((s, r) => s + (r.discount || 0), 0));
-    return { period: quarterLabel(year, quarter), quarter, collected, remitted, discount, owed: roundMoney(collected - remitted - discount) };
+    const owed = Math.max(0, roundMoney(returnTax - remitted - discount));
+    return { period: quarterLabel(year, quarter), quarter, collected: lines.collected, returnTax, remitted, discount, owed };
   });
 
   const totals = quarters.reduce(

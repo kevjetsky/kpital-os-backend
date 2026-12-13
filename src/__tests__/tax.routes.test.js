@@ -83,6 +83,9 @@ describe("sales tax periods and payments", () => {
     expect(q3.untaxedCount).toBe(1);
     expect(q3.untaxedSales).toBe(200);
     expect(q3.owed).toBeCloseTo(24.75, 2);
+    // The year's summary agrees with the period.
+    expect(res.body.quarters[2].owed).toBeCloseTo(24.75, 2);
+    expect(res.body.totals.owed).toBeCloseTo(24.75, 2);
   });
 });
 
