@@ -12,6 +12,7 @@
 //   POST /manage       the booking a customer's email link is for
 //   POST /cancel       the customer cancels it from that link
 //   POST /change       the customer moves it to a time they held
+//   GET  /text         the page behind the "Text …" buttons in the emails
 //
 // Errors answer { error: "<code>" } with the codes the booking page knows.
 // Only the website origins may call it from a browser; Turnstile guards
@@ -25,6 +26,7 @@ import { change } from "./handlers/change.js";
 import { cancel, manage } from "./handlers/manage.js";
 import { days, hold, release, slots } from "./handlers/slots.js";
 import { status } from "./handlers/status.js";
+import { textLink } from "./handlers/textLink.js";
 import { bookingCors } from "./http/cors.js";
 import { errorHandler, notFound, route } from "./http/errors.js";
 
@@ -46,6 +48,7 @@ router.post("/book", route(book));
 router.post("/manage", route(manage));
 router.post("/cancel", route(cancel));
 router.post("/change", route(change));
+router.get("/text", route(textLink));
 
 router.use(notFound);
 router.use(errorHandler);

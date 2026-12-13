@@ -2,7 +2,9 @@
 import { TIME_ZONE } from "../../slotFinder/time.js";
 import { deviceName, serviceName } from "../catalog.js";
 import { BRAND, EMAIL_WORDS } from "./brand.js";
+import { textLinkUrl } from "../http/links.js";
 import { escapeHtml, prettyPhone, whenLabel, windowLabel } from "./format.js";
+import { smsHref as smsLink } from "./ownerTexts.js";
 
 // "Saturday, December 5, 3:00 to 4:00 PM" / "sábado, 5 de diciembre, 3:00 a 4:00 PM",
 // as on the website's "You're booked!" screen.
@@ -33,7 +35,8 @@ function customerEmailHtml(booking, config, { cancelUrl, changeUrl, moved, words
   const e = escapeHtml;
   const phone = prettyPhone(config.businessPhone);
   const when = longWhen(booking, words);
-  const smsHref = `sms:${config.businessPhone}?body=${encodeURIComponent(words.textBody(booking.bookingId))}`;
+  // A web link: Gmail drops sms: links (see handlers/textLink.js).
+  const smsHref = textLinkUrl(booking, config, "us") || smsLink(config.businessPhone, words.textBody(booking.bookingId));
   const calendarHref = googleCalendarLink(booking, `${deviceName(booking)} - ${serviceName(booking)}. ${words.questions} ${phone}. ${words.booking} ${booking.bookingId}`);
   const row = (label, value, extra = "") =>
     `<tr><td valign="top" style="padding:5px 12px 5px 0;width:72px;color:${BRAND.muted};font-size:14px">${e(label)}</td><td valign="top" style="padding:5px 0;font-size:14px;font-weight:600;color:${BRAND.text};${extra}">${e(value)}</td></tr>`;

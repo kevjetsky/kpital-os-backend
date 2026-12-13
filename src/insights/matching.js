@@ -31,14 +31,21 @@ export function matchesCustomer(entry, customer) {
   return matchesByNameOnly(entry) && same(textKey(entry.customerName), textKey(customer.name));
 }
 
-/** What a record charged for, line by line. One from before line items is one line. */
+/**
+ * What a record charged for, line by line. One from before line items is one
+ * line. A discount is shared across the lines by what each charged, so they
+ * add up to the price after it.
+ */
 export function chargedLines(entry) {
   if (Array.isArray(entry.items) && entry.items.length > 0) {
+    const gross = entry.items.reduce((sum, item) => sum + (item.quantity || 0) * (item.unitPrice || 0), 0);
+    const discount = Math.min(Number(entry.discount) || 0, gross);
+    const share = gross > 0 ? (gross - discount) / gross : 1;
     return entry.items.map((item) => ({
       optionId: idOf(item.productServiceOptionId),
       name: item.name,
       type: item.optionType,
-      amount: (item.quantity || 0) * (item.unitPrice || 0)
+      amount: (item.quantity || 0) * (item.unitPrice || 0) * share
     }));
   }
   return [{ optionId: idOf(entry.productServiceOptionId), name: entry.productServiceName, type: entry.productServiceType, amount: entry.income || 0 }];

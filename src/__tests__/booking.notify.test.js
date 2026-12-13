@@ -45,6 +45,13 @@ describe("customer confirmation names", () => {
 describe("customer confirmation look", () => {
   const cancelUrl = "https://we-fix-consoles.com/book/cancel#t=abc";
 
+  it("makes the text button a web link when links can be signed (Gmail drops sms: links)", () => {
+    const signed = { ...config, areaTokenSecret: "test-secret", apiUrl: "https://api.example.com" };
+    const { html } = customerEmail(booking(), signed, { cancelUrl });
+    expect(html).toMatch(/href="https:\/\/api\.example\.com\/api\/public\/booking\/text\?t=[\w.-]+"/);
+    expect(html).not.toContain("sms:");
+  });
+
   it("matches the website's booked screen, with calendar, text and cancel buttons", () => {
     const { html } = customerEmail(booking(), config, { cancelUrl });
     expect(html).toContain("You&#39;re booked!");
@@ -53,7 +60,7 @@ describe("customer confirmation look", () => {
     expect(html).toContain("#135bec");
     expect(html).toContain("https://we-fix-consoles.com/apple-touch-icon.png");
     expect(html).toContain("https://calendar.google.com/calendar/render?action=TEMPLATE");
-    expect(html).toContain(`sms:+13466674364?body=${encodeURIComponent("Hi! About my booking WFC-ABCDEF: ")}`);
+    expect(html).toContain(`sms:+13466674364?&amp;body=${encodeURIComponent("Hi! About my booking WFC-ABCDEF: ")}`);
     expect(html).toContain(`href="${cancelUrl}"`);
     expect(html).toContain("Cancel my visit");
   });

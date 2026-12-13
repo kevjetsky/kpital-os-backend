@@ -34,6 +34,9 @@ const entrySchema = new mongoose.Schema(
     problemReported: { type: String, default: "", trim: true },
     deviceCondition: { type: String, default: "", trim: true },
     deviceAccessories: { type: String, default: "", trim: true },
+    // Sales and repairs: dollars off the lines' total, before tax. `income` is
+    // already after it, so the lines add up to income + discount.
+    discount: { type: Number, default: 0 },
     income: { type: Number, required: true, default: 0 },
     expense: { type: Number, required: true, default: 0 },
     salesTax: { type: Number, required: true, default: 0 },

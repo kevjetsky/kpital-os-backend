@@ -5,6 +5,7 @@ import { resolveAddressFields } from "./address.js";
 import { resolveB2BFields } from "./b2b.js";
 import { resolveCallbackFields } from "./callback.js";
 import { resolveCustomerFields } from "./customer.js";
+import { applyDiscount } from "./discount.js";
 import { readDeviceFields, readSchedule, readTextFields } from "./jobDetails.js";
 import { priceFromLines, resolveLineItems } from "./lineItems.js";
 import { readAmounts, resolveInventory } from "./money.js";
@@ -79,6 +80,8 @@ export async function resolveEntryInput(accountId, body, { existing = null, entr
   if (lines.error) return fail(lines.error);
   const priced = priceFromLines(lines, { body, income: amounts.income, product: product.product });
   if (priced.error) return fail(priced.error);
+  const discounted = applyDiscount(body, { type, existing, linesUsed: lines.items.length > 0, income: priced.income });
+  if (discounted.error) return fail(discounted.error);
 
   if (!text.description && !priced.product.productServiceName) {
     return fail("Description is required when no product/service is selected.");
@@ -95,7 +98,7 @@ export async function resolveEntryInput(accountId, body, { existing = null, entr
 
   const taxRate = await resolveTaxRate(accountId, body, { existing, refundOf: refund.refundOf });
   const expense = roundMoney(amounts.manualExpense + inventory.inventoryCost);
-  const money = computeAmounts(priced.income, expense, type, taxRate, { taxExempt: b2b.taxExempt });
+  const money = computeAmounts(discounted.income, expense, type, taxRate, { taxExempt: b2b.taxExempt });
   await assertInventoryUsageAvailable(accountId, inventory.previousUsage, inventory.usage);
 
   return {
@@ -118,6 +121,7 @@ export async function resolveEntryInput(accountId, body, { existing = null, entr
       scheduledTime: schedule.scheduledTime,
       scheduledMinutes: schedule.scheduledMinutes,
       items: lines.items,
+      discount: discounted.discount,
       ...device,
       invoiceNote: text.invoiceNote,
       taxRate: Number.isFinite(taxRate) ? taxRate : SALES_TAX_RATE,

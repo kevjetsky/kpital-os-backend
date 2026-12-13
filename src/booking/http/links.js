@@ -3,7 +3,7 @@
 // live site, or a preview while testing) and carry the same signed token in
 // the URL fragment.
 import { addMinutes } from "../../slotFinder/time.js";
-import { signCancelToken } from "../area.js";
+import { signCancelToken, signTextToken } from "../area.js";
 import { allowedOrigin } from "./cors.js";
 
 // The links keep opening (to say the visit is over) this long after it.
@@ -14,4 +14,15 @@ export function customerLinks(req, ctx, bookingId, end) {
   const site = origin && allowedOrigin(origin, ctx.config) ? origin : ctx.config.siteUrl;
   const token = signCancelToken(bookingId, ctx.config.areaTokenSecret, { expiresAt: addMinutes(end, LINK_DAYS_AFTER * 24 * 60) });
   return { cancelUrl: `${site}/book/cancel#t=${token}`, changeUrl: `${site}/book/change#t=${token}` };
+}
+
+// The web link behind a "Text …" button in a booking email ("owner": the owner
+// texts the customer; "us": the customer texts the business). Gmail drops
+// sms: links, so the button opens GET /text, which hands the text to Messages.
+// Empty when links can't be signed (a test copy without the secret).
+export function textLinkUrl(booking, config, kind) {
+  if (!config.areaTokenSecret || !config.apiUrl) return "";
+  const expiresAt = addMinutes(new Date(booking.end), LINK_DAYS_AFTER * 24 * 60);
+  const token = signTextToken(booking.bookingId, kind, config.areaTokenSecret, { expiresAt });
+  return `${config.apiUrl}/api/public/booking/text?t=${token}`;
 }

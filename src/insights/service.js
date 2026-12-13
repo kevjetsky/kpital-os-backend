@@ -22,7 +22,7 @@ import {
 const LINE_ITEM_TYPES = ["Repair", "Sales"];
 const JOB_TYPES = ["Repair", "Sales", "Refund"];
 const SLIM_FIELDS =
-  "_id date type income expense salesTax status jobStatus payments dueDate isB2B businessOptionId customerOptionId " +
+  "_id date type income discount expense salesTax status jobStatus payments dueDate isB2B businessOptionId customerOptionId " +
   "customerName customerPhone customerInstagram customerEmail items productServiceOptionId productServiceName productServiceType";
 
 const jobStatusOf = (entry) => entry.jobStatus || (entry.status === "Pending" ? "In progress" : "Done");

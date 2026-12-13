@@ -310,6 +310,32 @@ describe("line items", () => {
   });
 });
 
+describe("discounts", () => {
+  it("takes the discount off the lines before tax and keeps it through edits", async () => {
+    const lines = [{ name: "Stick swap", quantity: 2, unitPrice: 40 }, { name: "Cleaning", unitPrice: 20 }];
+    const job = (await postEntry(repair({ items: lines, discount: 10 }))).body;
+    expect(job).toMatchObject({ discount: 10, income: 90, netProfit: 90 });
+    expect(job.salesTax).toBeCloseTo(90 * 0.0825, 2);
+
+    // Another edit keeps it; a new price keeps it as far as the price allows.
+    expect((await putEntry(job._id, { jobStatus: "Done" })).body).toMatchObject({ discount: 10, income: 90 });
+    expect((await putEntry(job._id, { items: [{ name: "Cleaning", unitPrice: 5 }] })).body).toMatchObject({ discount: 5, income: 0 });
+    expect((await putEntry(job._id, { items: lines, discount: "" })).body).toMatchObject({ discount: 0, income: 100 });
+
+    expect((await postEntry(repair({ items: lines, discount: 101 }))).status).toBe(400);
+    expect((await postEntry(repair({ items: lines, discount: -5 }))).status).toBe(400);
+  });
+
+  it("works on a price with no lines, and never on an expense", async () => {
+    const job = (await postEntry(repair({ discount: 25 }))).body;
+    expect(job).toMatchObject({ discount: 25, income: 75 });
+    // Not sending a price keeps the one before the discount.
+    expect((await putEntry(job._id, { discount: 5 })).body).toMatchObject({ discount: 5, income: 95 });
+    const cost = (await postEntry(expense({ discount: 5 }))).body;
+    expect(cost).toMatchObject({ discount: 0, expense: 20 });
+  });
+});
+
 describe("device", () => {
   it("keeps the console's details on a repair, finds it by serial, and drops them on an expense", async () => {
     const res = await postEntry(

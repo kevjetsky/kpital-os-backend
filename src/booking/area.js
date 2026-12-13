@@ -93,3 +93,24 @@ export function verifyCancelToken(token, secret, { now = Date.now() } = {}) {
   const payload = openToken(token, cancelKey(secret), now);
   return payload && typeof payload.b === "string" && /^WFC-[A-Z2-9]{6}$/.test(payload.b) ? payload.b : null;
 }
+
+// The "Text …" buttons in the booking emails open a page of ours that hands
+// the phone to Messages: Gmail and most mail apps drop sms: links, so the
+// button itself has to be a web link. The token says which booking and which
+// text ("owner": the owner texts the customer; "us": the customer texts the
+// business), with its own key so it can never pass as another token.
+const textKey = (secret) => createHmac("sha256", secret).update("booking-text-link-v1").digest();
+const TEXT_KINDS = ["owner", "us"];
+
+export function signTextToken(bookingId, kind, secret, { expiresAt }) {
+  const body = b64(JSON.stringify({ b: bookingId, k: kind, exp: new Date(expiresAt).getTime() }));
+  return `${body}.${b64(sign(body, textKey(secret)))}`;
+}
+
+// { bookingId, kind } for a good token, else null.
+export function verifyTextToken(token, secret, { now = Date.now() } = {}) {
+  if (!secret) return null;
+  const payload = openToken(token, textKey(secret), now);
+  if (!payload || typeof payload.b !== "string" || !/^WFC-[A-Z2-9]{6}$/.test(payload.b) || !TEXT_KINDS.includes(payload.k)) return null;
+  return { bookingId: payload.b, kind: payload.k };
+}

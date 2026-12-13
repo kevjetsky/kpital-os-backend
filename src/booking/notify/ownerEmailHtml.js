@@ -4,6 +4,7 @@
 import { TIME_ZONE } from "../../slotFinder/time.js";
 import { BRAND } from "./brand.js";
 import { escapeHtml as e, mapsLink, prettyPhone, windowLabel } from "./format.js";
+import { textLinkUrl } from "../http/links.js";
 import { firstName, receivedText, smsHref } from "./ownerTexts.js";
 
 const TONES = {
@@ -80,7 +81,7 @@ function textBlock(booking, config) {
 <div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:${BRAND.muted};margin-bottom:6px">Let ${e(name)} know you got it</div>
 <div style="padding:10px 14px;background:#e9e9eb;border-radius:18px 18px 18px 4px;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:14px;line-height:1.4;color:#111111">${e(body)}</div>
 <div style="height:10px;line-height:10px">&nbsp;</div>
-${button(smsHref(booking.phone, body), `&#128172;&nbsp; Text ${e(name)}`, { primary: true })}
+${button(textLinkUrl(booking, config, "owner") || smsHref(booking.phone, body), `&#128172;&nbsp; Text ${e(name)}`, { primary: true })}
 </td></tr>`;
 }
 

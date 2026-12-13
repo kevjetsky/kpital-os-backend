@@ -35,6 +35,8 @@ const DEFAULTS = {
   // the review request email opens.
   BOOKING_OWNER_NAME: "Kevin",
   BOOKING_APP_URL: "https://os.kpitaltech.com",
+  // This API's own public address, for the "Text …" links in the emails.
+  BOOKING_API_URL: "https://api.kpitaltech.com",
   BOOKING_REVIEW_URL: "https://g.page/r/Caxte1x8pJY0EBM/review",
   // How many times a customer can move their visit from their email link.
   BOOKING_MAX_CHANGES: 3,
@@ -97,6 +99,7 @@ export function loadBookingConfig(env = process.env) {
     siteUrl: text(get("BOOKING_SITE_URL"), DEFAULTS.BOOKING_SITE_URL).replace(/\/+$/, ""),
     ownerName: text(get("BOOKING_OWNER_NAME"), DEFAULTS.BOOKING_OWNER_NAME),
     appUrl: text(get("BOOKING_APP_URL"), DEFAULTS.BOOKING_APP_URL).replace(/\/+$/, ""),
+    apiUrl: text(get("BOOKING_API_URL"), DEFAULTS.BOOKING_API_URL).replace(/\/+$/, ""),
     reviewUrl: text(get("BOOKING_REVIEW_URL"), DEFAULTS.BOOKING_REVIEW_URL),
     maxChanges: number(get("BOOKING_MAX_CHANGES"), DEFAULTS.BOOKING_MAX_CHANGES),
     serviceArea: parseServiceArea(env.BOOKING_SERVICE_AREA_GEOJSON),

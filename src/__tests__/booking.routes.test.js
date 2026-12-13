@@ -931,7 +931,19 @@ describe("the owner's appointments", () => {
     await book(hold.holdId, "owner-text-1", { language: "es" });
     const owner = google.emails.find((m) => m.to[0] === "owner@example.com");
     expect(owner.html).toContain("Text Carlos");
-    expect(owner.html).toContain("sms:+13465550123?&amp;body=");
+    // Gmail drops sms: links, so the button is a web link to a page that opens Messages.
+    expect(owner.html).not.toContain("sms:");
+    const link = owner.html.match(/https:\/\/api\.kpitaltech\.com(\/api\/public\/booking\/text\?t=[\w.-]+)/);
+    expect(link).not.toBeNull();
+    const opened = await request(app).get(link[1]);
+    expect(opened.status).toBe(200);
+    expect(opened.headers["content-type"]).toMatch(/text\/html/);
+    expect(opened.text).toContain("sms:+13465550123?&amp;body=");
+    expect(opened.text).toContain("Text Carlos");
+    expect(opened.text).toContain("Ya recibimos su cita");
+    const forged = await request(app).get(`${link[1].slice(0, -4)}AAAA`);
+    expect(forged.status).toBe(404);
+    expect(forged.text).not.toContain("sms:");
     const list = await authed(request(app).get("/api/bookings"));
     const { texts } = list.body[0];
     expect(texts.received.body).toMatch(/^¡Hola Carlos! Soy Kevin de We-Fix-Consoles\. Ya recibimos su cita para el /);

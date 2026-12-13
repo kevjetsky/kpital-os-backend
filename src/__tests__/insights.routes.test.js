@@ -79,6 +79,22 @@ describe("matching, as the phone did it", () => {
     expect(topServiceIds(entries)).toEqual(["p1"]);
   });
 
+  it("shares a job's discount across its lines, so items add up to what was charged", () => {
+    const items = [
+      { _id: "p1", name: "HDMI port", optionType: "service" },
+      { _id: "p2", name: "Deep clean", optionType: "service" }
+    ];
+    const entries = [
+      entry("e1", { income: 180, discount: 20, expense: 18, items: [
+        { productServiceOptionId: "p1", name: "HDMI port", optionType: "service", quantity: 1, unitPrice: 150 },
+        { productServiceOptionId: "p2", name: "Deep clean", optionType: "service", quantity: 1, unitPrice: 50 }
+      ] })
+    ];
+    const stats = productServiceStats(entries, items);
+    expect(stats.p1).toMatchObject({ revenue: 135, cost: 13.5 });
+    expect(stats.p2).toMatchObject({ revenue: 45, cost: 4.5 });
+  });
+
   it("adds up what each business owes and what is overdue", () => {
     const entries = [
       entry("e1", { isB2B: true, businessOptionId: "b1", income: 100, salesTax: 8, dueDate: new Date("2026-10-10"), status: "Pending", payments: [{ amount: 50 }] }),
