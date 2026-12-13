@@ -33,6 +33,9 @@ const settingsSchema = new mongoose.Schema(
     // The sales tax rate new records are charged, as a fraction (0.0825).
     // Null until it is first set; SALES_TAX_RATE applies until then.
     salesTaxRate: { type: Number, default: null },
+    // What the Tax Report knows about the owner (filing status, vehicle,
+    // Texas filing frequency...). Unset until first saved; see src/tax/profile.js.
+    taxProfile: { type: mongoose.Schema.Types.Mixed, default: undefined },
     // Which push notifications the owner wants. All on by default.
     notificationPrefs: {
       lowStock: { type: Boolean, default: true },
@@ -47,7 +50,9 @@ const settingsSchema = new mongoose.Schema(
     // Dedupe markers so periodic reminders fire once per period, not every run.
     notificationState: {
       lastWeeklySummaryAt: { type: Date, default: null },
-      lastQuarterlyTaxPeriod: { type: String, default: "" } // e.g. "2026-Q2"
+      lastQuarterlyTaxPeriod: { type: String, default: "" }, // e.g. "2026-Q2"
+      // Tax deadline reminders already sent, as "<item>:<stage>" keys.
+      taxReminders: { type: [String], default: [] }
     },
     // Slot Finder: slot grid, service durations, drive buffer, home base and
     // customer message templates. Unset until the feature is first used, when

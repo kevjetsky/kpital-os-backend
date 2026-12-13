@@ -18,7 +18,40 @@ export const PROFIT_NEUTRAL_ENTRY_TYPES = ["Owner Draw"];
 // simply an expense the day it's bought (screwdrivers, heat gun, etc.).
 // "Payroll" was removed too — it's its own entry type now. "Shipping" is what a
 // parts order costs to deliver.
-export const EXPENSE_CATEGORIES = ["Rent", "Gas", "Tools & Equipment", "Marketing", "Utilities", "Shipping", "Other"];
+//
+// The list follows the lines of the federal Schedule C (see src/tax/scheduleC.js
+// for which line each goes on), so the Tax Report can hand the accountant a
+// filled-in worksheet. "Devices to resell" are consoles bought to fix and sell,
+// which are cost of goods; parts tracked in Inventory still are not bought here.
+// The last three are money that left the business but is not a deductible
+// expense, so it is kept apart from the ones that are.
+export const EXPENSE_CATEGORIES = [
+  "Gas",
+  "Vehicle repairs",
+  "Vehicle insurance",
+  "Vehicle payment",
+  "Parking & tolls",
+  "Tools & Equipment",
+  "Supplies",
+  "Devices to resell",
+  "Marketing",
+  "Phone & internet",
+  "Software & subscriptions",
+  "Utilities",
+  "Rent",
+  "Business insurance",
+  "Bank & card fees",
+  "Contract labor",
+  "Meals",
+  "Travel",
+  "Legal & professional",
+  "Licenses & fees",
+  "Shipping",
+  "Sales tax paid",
+  "Income tax paid",
+  "Penalties & fines",
+  "Other"
+];
 export const ENTRY_STATUSES = ["Pending", "Completed", "Paid"];
 // Where the work itself stands, apart from whether it has been paid for.
 // `status` above is kept in step for older callers: Paid when paid, otherwise

@@ -1,6 +1,7 @@
 import { Entry } from "../models/Entry.js";
-import { TaxRemittance } from "../models/TaxRemittance.js";
 import { PROFIT_NEUTRAL_ENTRY_TYPES } from "../constants.js";
+import { frequencyFor, getTaxProfile } from "../tax/profile.js";
+import { getSalesTaxYear } from "../tax/salesTax.js";
 import { roundMoney, toAccountObjectId } from "../utils.js";
 
 // Quarters use the entry's calendar date in UTC. Entries store date-only values
@@ -19,102 +20,27 @@ export function quarterOfDate(date) {
   return { year: d.getUTCFullYear(), quarter: quarterOfMonth(d.getUTCMonth()) };
 }
 
-// Sum of sales tax collected per quarter for a year. Non-revenue types carry
-// salesTax = 0 and refunds carry it negative, so summing salesTax across all
-// entry types already nets refunds out of what's owed.
-async function collectedByQuarter(accountId, year) {
-  const start = new Date(Date.UTC(year, 0, 1));
-  const end = new Date(Date.UTC(year + 1, 0, 1));
-
-  const rows = await Entry.aggregate([
-    { $match: { accountId: toAccountObjectId(accountId), date: { $gte: start, $lt: end } } },
-    {
-      $group: {
-        _id: { $ceil: { $divide: [{ $month: { date: "$date", timezone: "UTC" } }, 3] } },
-        collected: { $sum: "$salesTax" }
-      }
-    }
-  ]);
-
-  const map = { 1: 0, 2: 0, 3: 0, 4: 0 };
-  for (const row of rows) {
-    map[row._id] = roundMoney(row.collected || 0);
-  }
-  return map;
-}
-
-async function remittedByQuarter(accountId, year) {
-  const rows = await TaxRemittance.aggregate([
-    { $match: { accountId: toAccountObjectId(accountId), year } },
-    { $group: { _id: "$quarter", remitted: { $sum: "$amount" } } }
-  ]);
-
-  const map = { 1: 0, 2: 0, 3: 0, 4: 0 };
-  for (const row of rows) {
-    map[row._id] = roundMoney(row.remitted || 0);
-  }
-  return map;
-}
-
-// Full per-quarter liability picture for a year: collected, remitted, and the
-// balance still owed, plus the underlying remittance records.
+// The year's sales tax by quarter (and by the period the business files at),
+// collected vs. paid to the state and the timely-filing discount kept, plus the
+// payment records. See src/tax/salesTax.js.
 export async function getLiability(accountId, year) {
-  const [collected, remitted, remittances] = await Promise.all([
-    collectedByQuarter(accountId, year),
-    remittedByQuarter(accountId, year),
-    TaxRemittance.find({ accountId, year }).sort({ quarter: 1, dateFiled: 1 }).lean()
-  ]);
-
-  const quarters = [1, 2, 3, 4].map((quarter) => {
-    const owed = roundMoney(collected[quarter] - remitted[quarter]);
-    return {
-      period: periodLabel(year, quarter),
-      quarter,
-      collected: collected[quarter],
-      remitted: remitted[quarter],
-      owed
-    };
-  });
-
-  const totals = quarters.reduce(
-    (acc, q) => {
-      acc.collected = roundMoney(acc.collected + q.collected);
-      acc.remitted = roundMoney(acc.remitted + q.remitted);
-      acc.owed = roundMoney(acc.owed + q.owed);
-      return acc;
-    },
-    { collected: 0, remitted: 0, owed: 0 }
-  );
-
+  const { profile, salesTaxRate } = await getTaxProfile(accountId);
+  const data = await getSalesTaxYear(accountId, year, { frequency: frequencyFor(profile, year), rate: salesTaxRate });
   return {
     year,
-    quarters,
-    totals,
-    remittances: remittances.map((r) => ({
-      _id: String(r._id),
-      period: r.period,
-      year: r.year,
-      quarter: r.quarter,
-      amount: roundMoney(r.amount || 0),
-      dateFiled: r.dateFiled,
-      note: r.note || ""
-    }))
+    frequency: data.frequency,
+    quarters: data.quarters,
+    periods: data.periods,
+    totals: data.totals,
+    remittances: data.remittances
   };
 }
 
-// Collected minus remitted for a single quarter — used by the notification cron
-// to remind about a just-closed quarter.
+// Collected minus paid for a single quarter, for the reminder when one closes.
 export async function getQuarterOwed(accountId, year, quarter) {
-  const [collected, remitted] = await Promise.all([
-    collectedByQuarter(accountId, year),
-    remittedByQuarter(accountId, year)
-  ]);
-  return {
-    period: periodLabel(year, quarter),
-    collected: collected[quarter],
-    remitted: remitted[quarter],
-    owed: roundMoney(collected[quarter] - remitted[quarter])
-  };
+  const data = await getSalesTaxYear(accountId, year);
+  const q = data.quarters[quarter - 1];
+  return { period: q.period, collected: q.collected, remitted: q.remitted, owed: q.owed };
 }
 
 const JOB_TYPES = ["Repair", "Sales"];
@@ -150,7 +76,8 @@ export async function getYearEndPackage(accountId, year) {
     ]),
     Entry.aggregate([
       { $match: { ...match, type: "Expenses" } },
-      { $group: { _id: "$category", amount: { $sum: "$expense" }, count: { $sum: 1 } } }
+      // No category and an empty one are the same thing: one Uncategorized row.
+      { $group: { _id: { $ifNull: ["$category", ""] }, amount: { $sum: "$expense" }, count: { $sum: 1 } } }
     ]),
     getLiability(accountId, year),
     Entry.aggregate([

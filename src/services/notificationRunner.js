@@ -7,6 +7,7 @@ import { CERT_EXPIRY_WARNING_DAYS, PROFIT_NEUTRAL_ENTRY_TYPES } from "../constan
 import { roundMoney, toAccountObjectId } from "../utils.js";
 import { sendToAccount } from "./notificationService.js";
 import { getQuarterOwed, periodLabel, quarterOfDate } from "./taxService.js";
+import { getTaxDue } from "../tax/due.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const money = (n) => `$${roundMoney(n).toFixed(2)}`;
@@ -80,6 +81,47 @@ async function runQuarterlyTax(accountId, settings, prefs, now, results) {
   settings.notificationState = settings.notificationState || {};
   settings.notificationState.lastQuarterlyTaxPeriod = period;
   await settings.save();
+}
+
+// Tax deadlines: a reminder a week before, the day before and on the day, for
+// every deadline in the Tax Report's "What's due" that is not done. Each
+// (deadline, stage) is sent once.
+const DEADLINE_STAGES = [
+  { stage: "7d", days: 7, lead: "due in a week" },
+  { stage: "1d", days: 1, lead: "due tomorrow" },
+  { stage: "0d", days: 0, lead: "due today" }
+];
+const MAX_REMINDER_KEYS = 120;
+
+async function runTaxDeadlines(accountId, settings, prefs, now, results) {
+  if (prefs.quarterlyTax === false) return;
+  const { items } = await getTaxDue(accountId, { today: now });
+  const sent = new Set(settings.notificationState?.taxReminders || []);
+  const fired = [];
+  for (const item of items) {
+    if (item.status === "done" || item.open) continue;
+    // A sales tax period with nothing owed and already filed needs nothing.
+    if ((item.kind === "sales" || item.kind === "federal") && !(item.payAmount > 0)) continue;
+    const stage = DEADLINE_STAGES.find((s) => s.days === item.daysLeft);
+    if (!stage) continue;
+    const key = `${item.id}:${stage.stage}`;
+    if (sent.has(key)) continue;
+    const amount = item.payAmount > 0 ? ` Pay ${money(item.payAmount)}.` : "";
+    const push = await sendToAccount(accountId, {
+      title: `${item.title}: ${stage.lead}`,
+      body: `Due ${item.dueDate}.${amount} Open the Tax Report for the exact steps.`,
+      url: "/?tab=tax",
+      tag: `tax-${item.id}`
+    });
+    sent.add(key);
+    fired.push({ key, push });
+  }
+  if (fired.length) {
+    settings.notificationState = settings.notificationState || {};
+    settings.notificationState.taxReminders = [...sent].slice(-MAX_REMINDER_KEYS);
+    await settings.save();
+    results.taxDeadlines = fired;
+  }
 }
 
 // Monday digest of the previous 7 days.
@@ -248,6 +290,7 @@ export async function runNotifications(now = new Date()) {
 
     await runLowStock(accountId, prefs, results);
     await runQuarterlyTax(accountId, settings, prefs, now, results);
+    await runTaxDeadlines(accountId, settings, prefs, now, results);
     await runWeeklySummary(accountId, settings, prefs, now, results);
     await runCertExpiry(accountId, prefs, now, results);
     await runOverdueInvoices(accountId, prefs, now, results);

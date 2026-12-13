@@ -6,6 +6,15 @@ import { INVOICED_ENTRY_TYPES } from "../constants.js";
 import { resolveEntryInput } from "./input/resolveEntryInput.js";
 import { reconcileInventoryUsage } from "./inventoryUsage.js";
 import { assignWarrantyOnCompletion, isCompletionStatus } from "./warranty.js";
+import { checkFiledPeriod } from "../tax/filedGuard.js";
+
+// The app's own record screens (and the MCP) ask before touching a sales tax
+// period already filed; other features that log records (Stick Drift, bookings)
+// log today's work and skip the check.
+async function filedConflict(accountId, options, before, after) {
+  if (!options.guardFiled || options.confirmFiled) return null;
+  return checkFiledPeriod(accountId, { before, after });
+}
 
 // Taken inside the save's transaction, so a save that fails gives its number
 // back instead of leaving a gap.
@@ -28,10 +37,12 @@ async function warrantyForNewRecord(accountId, values) {
 
 // Creates a record exactly as the record form does (invoice number, warranty, customer, parts), so
 // other features can log one too, such as Stick Drift's "Log record". Returns { entry } or { error }.
-export async function createEntryRecord(accountId, body) {
+export async function createEntryRecord(accountId, body, options = {}) {
   const input = await resolveEntryInput(accountId, body ?? {});
   if (input.error) return { error: input.error };
   const { values } = input;
+  const conflict = await filedConflict(accountId, options, null, values);
+  if (conflict) return { error: conflict.message, code: "filed_period", period: conflict.period };
   const warranty = await warrantyForNewRecord(accountId, values);
 
   let entry;
@@ -45,10 +56,12 @@ export async function createEntryRecord(accountId, body) {
 }
 
 // Applies an edit to a loaded record and saves it. Returns { entry } or { error }.
-export async function updateEntryRecord(accountId, existing, body, entryId = String(existing._id)) {
+export async function updateEntryRecord(accountId, existing, body, entryId = String(existing._id), options = {}) {
   const input = await resolveEntryInput(accountId, body ?? {}, { existing, entryId });
   if (input.error) return { error: input.error };
   const { values, previousUsage } = input;
+  const conflict = await filedConflict(accountId, options, existing.toObject(), { ...existing.toObject(), ...values });
+  if (conflict) return { error: conflict.message, code: "filed_period", period: conflict.period };
 
   // A new due date is a new deadline, so it earns its own overdue reminder.
   if (String(existing.dueDate || "") !== String(values.dueDate || "")) {

@@ -1,5 +1,25 @@
 import { asyncHandler, getAccountById } from "../utils.js";
 import { runNotifications } from "../services/notificationRunner.js";
+import { measureLegs } from "../tax/mileage.js";
+
+// Google driving distances for the mileage log, a few hundred a night. Only for
+// the account whose Google key it is (the same one the Slot Finder serves), and
+// kept well under the day's Routes allowance so the Slot Finder keeps its share.
+const MILEAGE_LEGS_PER_NIGHT = 200;
+
+async function measureMileage(now) {
+  const accountId = String(process.env.GOOGLE_CALENDAR_ACCOUNT_ID || "").trim();
+  if (!accountId) return { skipped: "no-owner-account" };
+  const budget = Number(process.env.MILEAGE_LEGS_PER_NIGHT) || MILEAGE_LEGS_PER_NIGHT;
+  const year = now.getUTCFullYear();
+  const current = await measureLegs(accountId, year, { budget });
+  // Early in the year, finish last year's log too: the return is filed from it.
+  if (now.getUTCMonth() < 4 && current.measured < budget && !current.stopped) {
+    const previous = await measureLegs(accountId, year - 1, { budget: budget - current.measured });
+    return { [year]: current, [year - 1]: previous };
+  }
+  return { [year]: current };
+}
 
 const PREF_KEYS = ["lowStock", "quarterlyTax", "recurringPosted", "weeklySummary", "certExpiry", "overdueInvoices"];
 
@@ -12,8 +32,15 @@ function serializePrefs(prefs = {}) {
 // POST /api/notifications/cron/run — evaluates notification triggers. Called by
 // the Cloudflare cron (shared secret), same as the recurring cron.
 export const runDue = asyncHandler(async (_req, res) => {
-  const results = await runNotifications(new Date());
-  return res.json({ ok: true, results });
+  const now = new Date();
+  const results = await runNotifications(now);
+  let mileage;
+  try {
+    mileage = await measureMileage(now);
+  } catch (error) {
+    mileage = { error: error.message };
+  }
+  return res.json({ ok: true, results, mileage });
 });
 
 // GET /api/notifications/prefs
