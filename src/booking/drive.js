@@ -3,11 +3,13 @@
 //
 // The booking page checks a whole week for every customer. Asked as-is, each
 // day's legs leave on a different date, so nothing repeats and a single
-// customer would cost hundreds of Routes elements. Instead every leg is priced
-// as if it left at the same time of day tomorrow: the seven days then share
-// answers (the same places at the same hours), and a new customer costs a few
-// dozen elements. The slot arithmetic keeps the real times; only the traffic
-// forecast is borrowed from tomorrow.
+// customer would cost hundreds of Routes elements. Instead every leg borrows
+// the traffic of one of two days, at the same time of day (see trafficDate):
+// the next weekday for weekday visits, the next Saturday for weekend ones. The
+// days then share answers and a new customer costs a few dozen elements. The
+// slot arithmetic keeps the real times; only the traffic forecast is borrowed.
+// (Until 2026-12 every leg borrowed tomorrow's traffic, so a booking made on a
+// Friday priced weekday drives with Saturday's lighter traffic.)
 //
 // What is not already known is counted against BOOKING_MAPS_DAILY_CAP before
 // it is asked, because the booking page shares the Google project's daily
@@ -20,7 +22,7 @@
 import { getDriveMatrix, normalizeAddress } from "../services/driveTime.js";
 import { metresBetween, resolveAddress } from "../services/geoService.js";
 import { SlotFinderError } from "../slotFinder/errors.js";
-import { addDays, chicagoDateString, chicagoInstant, chicagoTime } from "../slotFinder/time.js";
+import { addDays, chicagoDateString, chicagoInstant, chicagoTime, weekdayOf } from "../slotFinder/time.js";
 import { spendRoutes } from "./store.js";
 
 const BUCKET_MS = 15 * 60 * 1000;
@@ -86,11 +88,30 @@ function makeEstimateDrive() {
   };
 }
 
+const isWeekend = (date) => [0, 6].includes(weekdayOf(date));
+
+/**
+ * The date whose traffic a drive on `date` is priced with: a weekday visit
+ * (today's included) borrows the first weekday after today, since a Friday is
+ * a Monday as far as rush hour goes; a Saturday or Sunday visit borrows the
+ * first Saturday after today, the busier of the two. Both are always ahead,
+ * so every hour of them can still be forecast.
+ */
+export function trafficDate(date, today) {
+  const weekend = isWeekend(date);
+  let day = addDays(today, 1);
+  while (weekend ? weekdayOf(day) !== 6 : isWeekend(day)) day = addDays(day, 1);
+  return day;
+}
+
 // A getDriveMatrix(legs, { now }) for findSlots.
 export function makeBookingDrive({ config, now }) {
   if (config.driveEstimate) return makeEstimateDrive();
-  const typicalDay = addDays(chicagoDateString(now), 1);
-  const typical = (departAt) => chicagoInstant(typicalDay, chicagoTime(new Date(departAt)));
+  const today = chicagoDateString(now);
+  const typical = (departAt) => {
+    const at = new Date(departAt);
+    return chicagoInstant(trafficDate(chicagoDateString(at), today), chicagoTime(at));
+  };
 
   return async function bookingDriveMatrix(legs) {
     const nowMs = now.getTime();

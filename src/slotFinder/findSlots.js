@@ -15,7 +15,9 @@
 //  5. Round 1: drive in from PREV, drive out to each NEXT. Round 2: re-price a
 //     home leg at the time the owner would actually leave.
 //  6. Offer a slot only if the drive in and the drive out both fit with the
-//     buffer, and, today, the owner can still leave home in time.
+//     buffer, neither drive between two jobs is longer than the owner's limit
+//     (maxDriveMinutes, in cautious traffic), and, today, the owner can still
+//     leave home in time.
 //  7. A slot with nothing booked after it is the day's last job: the drive home
 //     is priced too, and the slot is dropped if it would end the day after the
 //     owner's "home by" time.
@@ -31,7 +33,7 @@ import { listDayEvents } from "../services/googleCalendar.js";
 import { BAD_ADDRESS_MESSAGE, SlotFinderError } from "./errors.js";
 import { buildMessages, dayLabel } from "./messages.js";
 import { addMinutes, chicagoDateString, chicagoInstant, formatClock, formatSlotTime } from "./time.js";
-import { dayEvents, locateAddress, nearestBooking, noBookedJobs, overlaps } from "./dayBookings.js";
+import { dayEvents, locateAddress, nearestBooking, noBookedJobs, overlaps, placeLabel } from "./dayBookings.js";
 import { addedDrive, homeByDate, nextEvents, previousEvent } from "./slotMath.js";
 
 // The first-pass home leg is priced as if leaving an hour before the slot.
@@ -39,6 +41,16 @@ const HOME_FIRST_PASS_MINUTES = 60;
 // A slot is only recommended when it saves at least this much driving over
 // another; a minute or two is traffic noise.
 const RECOMMEND_MARGIN_MINUTES = 5;
+
+function neighbours(plan) {
+  const farthest = plan.next.length ? plan.next[plan.outMinutes.indexOf(Math.max(...plan.outMinutes))] : null;
+  return {
+    prevStart: plan.prev ? formatClock(plan.prev.start) : null,
+    prevPlace: plan.prev ? placeLabel(plan.prev.location) : null,
+    nextStart: farthest ? formatClock(farthest.start) : null,
+    nextPlace: farthest ? placeLabel(farthest.location) : null
+  };
+}
 
 export async function findSlots(
   { date, address, durationMinutes, settings, now = new Date() },
@@ -166,6 +178,15 @@ export async function findSlots(
     plan.inFits = plan.prev ? addMinutes(plan.prev.end, plan.driveIn + buffer) <= plan.at : true;
   }
 
+  // The longest drive between two jobs; drives from and to home are not limited.
+  const maxDrive = settings.maxDriveMinutes > 0 ? settings.maxDriveMinutes : null;
+  const tooFar = (plan) => {
+    if (!maxDrive) return null;
+    if (plan.prev && plan.driveIn > maxDrive) return { minutes: plan.driveIn, from: plan.prev };
+    const index = plan.outMinutes.findIndex((minutes) => minutes > maxDrive);
+    return index === -1 ? null : { minutes: plan.outMinutes[index], to: plan.next[index] };
+  };
+
   // Round 2: a home leg priced at an hour before the slot can miss rush hour.
   // Re-price it once at the time the owner would leave, for slots still in play.
   const refine = plans.filter((plan) => !plan.prev && !plan.unreachable && plan.outFits);
@@ -196,6 +217,14 @@ export async function findSlots(
       continue;
     }
     if (!plan.outFits || !plan.inFits) continue;
+    const far = tooFar(plan);
+    if (far) {
+      const job = far.from ? `from your ${formatClock(far.from.start)} job` : `to your ${formatClock(far.to.start)} job`;
+      warnings.push(
+        `The ${formatSlotTime(plan.start)} slot was not offered: the drive ${job} is about ${far.minutes} min, over your ${maxDrive}-minute limit.`
+      );
+      continue;
+    }
     // From home the drive is never too long, but today the owner must still be
     // able to leave in time.
     if (!plan.prev && date === today && plan.leaveHomeBy < now) continue;
@@ -215,6 +244,9 @@ export async function findSlots(
       // All the driving around this slot: in, then on to the next job or home.
       driveTotalMin: plan.driveIn + (plan.driveOut ?? plan.driveHome ?? 0),
       addedDriveMin: addedDrive(plan),
+      // The jobs either side (the farther one when two start together), for
+      // the owner: when and roughly where.
+      ...neighbours(plan),
       recommended: false
     });
   }

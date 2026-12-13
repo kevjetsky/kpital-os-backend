@@ -74,9 +74,15 @@ export async function offered(ctx, area, dates, { exceptHoldId = null } = {}) {
   });
 }
 
+// The window starting at hhmm on that date, with its drives, while it is
+// still offered; null once it is not.
+export async function fittingWindow(ctx, area, date, hhmm, options) {
+  return ((await offered(ctx, area, [date], options)).get(date) || []).find((slot) => slot.start === hhmm) || null;
+}
+
 // Is the window starting at hhmm still offered on that date?
 export async function windowFits(ctx, area, date, hhmm, options) {
-  return ((await offered(ctx, area, [date], options)).get(date) || []).some((slot) => slot.start === hhmm);
+  return Boolean(await fittingWindow(ctx, area, date, hhmm, options));
 }
 
 export async function freshSlots(ctx, area, date) {

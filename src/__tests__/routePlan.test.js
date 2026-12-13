@@ -135,6 +135,24 @@ describe("planning the day", () => {
     expect(plan.warnings).toEqual(["Stop 2 at 11:30 AM: only 5 min to spare, under your 10-minute buffer."]);
   });
 
+  it("calls out a drive between two stops over the limit, never the drives from or to home", () => {
+    const longDay = [
+      { _id: "a", order: 1, address: "A St", scheduledTime: "10:00", minutes: 60 },
+      { _id: "b", order: 2, address: "B St", scheduledTime: "14:00", minutes: 60 },
+      { _id: "c", order: 3, address: "C St", scheduledTime: "", minutes: 45 }
+    ];
+    const plan = planDay({
+      date: DAY,
+      stops: longDay,
+      homeBase: "Home",
+      bufferMinutes: 10,
+      maxDriveMinutes: 60,
+      drives: [{ minutes: 90 }, { minutes: 78 }, { minutes: 60 }, { minutes: 95 }]
+    });
+    expect(plan.warnings).toEqual(["Stop 2 at 2:00 PM: about 78 min from the stop before, over your 60-minute limit."]);
+    expect(planDay({ date: DAY, stops: longDay, homeBase: "Home", drives: [{ minutes: 90 }, { minutes: 78 }, { minutes: 61 }, { minutes: 95 }] }).warnings).toEqual([]);
+  });
+
   it("keeps going when a drive cannot be worked out", () => {
     const plan = planDay({ date: DAY, stops: stops.slice(0, 1), homeBase: "Home", drives: [{ unreachable: true }, { minutes: 10 }] });
     expect(plan.stops[0]).toMatchObject({ driveInMin: null, startAt: "10:00 AM" });

@@ -85,6 +85,8 @@ describe("16. driveTime module", () => {
       destinations: [{ waypoint: { address: CUSTOMER } }],
       travelMode: "DRIVE",
       routingPreference: "TRAFFIC_AWARE_OPTIMAL",
+      // Cautious traffic: longer than the real drive on most days.
+      trafficModel: "PESSIMISTIC",
       departureTime: "2026-11-06T18:00:00.000Z"
     });
   });

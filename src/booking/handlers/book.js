@@ -1,7 +1,7 @@
 // POST /book: book a held window (Idempotency-Key header).
 import { deleteEvent, insertEvent } from "../../services/googleCalendar.js";
 import { chicagoTime, toChicagoRfc3339 } from "../../slotFinder/time.js";
-import { context, freshSlots, waitForNotify, windowFits } from "../http/context.js";
+import { context, fittingWindow, freshSlots, waitForNotify } from "../http/context.js";
 import { HttpError, log } from "../http/errors.js";
 import { rateLimit, requireTurnstile } from "../http/guards.js";
 import { customerLinks } from "../http/links.js";
@@ -44,13 +44,14 @@ async function claimWindow(ctx, body, claim) {
   claim.holdId = body.holdId;
 
   // Last look at the calendar and the route before writing anything.
-  if (!(await windowFits(ctx, area, date, hhmm, { exceptHoldId: claim.holdId }))) {
+  const fit = await fittingWindow(ctx, area, date, hhmm, { exceptHoldId: claim.holdId });
+  if (!fit) {
     await releaseHold(accountId, claim.holdId);
     claim.holdId = null;
     log("booking_rejected", { route: "book", reason: "no_longer_fits" });
     throw new HttpError(409, "slot_taken", { slots: await freshSlots(ctx, area, date) });
   }
-  return { details, hold, area, date, hhmm };
+  return { details, hold, area, date, hhmm, route: fit.route };
 }
 
 // The Google Calendar event for a booking (new, or moved to another time).
@@ -77,7 +78,7 @@ export function calendarEventFor({ details, area, start, end, bookingId, config 
 }
 
 // Puts the visit on the calendar, then saves the booking record.
-async function recordBooking(ctx, { details, hold, area, date }) {
+async function recordBooking(ctx, { details, hold, area, date, route }) {
   const accountId = ctx.config.ownerAccountId;
   const start = new Date(hold.start);
   const end = new Date(hold.end);
@@ -100,7 +101,8 @@ async function recordBooking(ctx, { details, hold, area, date }) {
       lng: area.p.lng,
       calendarId: ctx.config.calendarId,
       eventId: event.id,
-      calendarLink: event.htmlLink
+      calendarLink: event.htmlLink,
+      route: route ?? null
     });
     return { booking, bookingId, start, end };
   } catch (error) {

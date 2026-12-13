@@ -21,6 +21,11 @@ const DEFAULTS = {
   // A drive from home base longer than this is flagged, so a travel fee can be
   // quoted. 0 switches the flag off.
   farDriveMinutes: 45,
+  // The longest drive between two jobs (in cautious traffic). A slot that
+  // would need a longer drive from the job before it, or to the job after it,
+  // is not offered, however much time is free. 0 switches the limit off.
+  // Drives from and to home are not limited: the service area decides those.
+  maxDriveMinutes: 60,
   homeBase: "11822 Bandlon Dr, Houston, TX 77072",
   messageTemplates: {
     enMany: "Hi, thanks for reaching out. For {dayLabel} I have availability at {slots}. Which one works best for you? Once you pick, I will confirm the booking.",
@@ -39,6 +44,7 @@ const MAX_SERVICES = 30;
 const MAX_SERVICE_NAME = 60;
 const MAX_BUFFER = 120;
 const MAX_FAR_DRIVE = 240;
+const MAX_JOB_DRIVE = 240;
 const MAX_HOME_BASE = 240;
 const MAX_TEMPLATE = 1000;
 
@@ -68,6 +74,7 @@ function cleanServiceDurations(value) {
 
 const cleanBuffer = (value) => (isWholeNumberIn(value, 0, MAX_BUFFER) ? value : null);
 const cleanFarDrive = (value) => (isWholeNumberIn(value, 0, MAX_FAR_DRIVE) ? value : null);
+const cleanMaxDrive = (value) => (isWholeNumberIn(value, 0, MAX_JOB_DRIVE) ? value : null);
 // "" (no limit) or a time of day.
 const cleanHomeBy = (value) => (value === "" || isValidTimeString(value) ? value : null);
 
@@ -93,6 +100,7 @@ export function mergeWithDefaults(stored = {}) {
     bufferMinutes: cleanBuffer(stored?.bufferMinutes) ?? defaults.bufferMinutes,
     homeBy: cleanHomeBy(stored?.homeBy) ?? defaults.homeBy,
     farDriveMinutes: cleanFarDrive(stored?.farDriveMinutes) ?? defaults.farDriveMinutes,
+    maxDriveMinutes: cleanMaxDrive(stored?.maxDriveMinutes) ?? defaults.maxDriveMinutes,
     homeBase: cleanHomeBase(stored?.homeBase) || defaults.homeBase,
     messageTemplates: templates
   };
@@ -144,6 +152,11 @@ export async function updateSlotFinderSettings(accountId, body = {}) {
     const value = cleanFarDrive(body.farDriveMinutes);
     if (value === null) throw new SlotFinderError(`farDriveMinutes must be a whole number from 0 to ${MAX_FAR_DRIVE}.`);
     next.farDriveMinutes = value;
+  }
+  if (has("maxDriveMinutes")) {
+    const value = cleanMaxDrive(body.maxDriveMinutes);
+    if (value === null) throw new SlotFinderError(`maxDriveMinutes must be a whole number from 0 to ${MAX_JOB_DRIVE}.`);
+    next.maxDriveMinutes = value;
   }
   if (has("homeBase")) {
     const value = cleanHomeBase(body.homeBase);

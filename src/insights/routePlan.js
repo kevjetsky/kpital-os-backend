@@ -7,9 +7,11 @@
 // so a stop with a job at the same address that day counts as done, and an
 // older job at that address supplies the customer's name and phone.
 //
-// Drives are priced with the same Google Routes service the Slot Finder uses,
-// in one batch, each leg at the time it would start. Running late carries
-// forward: a stop reached after its time starts late and pushes the rest.
+// Drives are priced with the same Google Routes service the Slot Finder uses
+// (cautious traffic), in one batch, each leg at the time it would start.
+// Running late carries forward: a stop reached after its time starts late and
+// pushes the rest. A drive between two stops over the owner's limit
+// (maxDriveMinutes) is called out, since those are booked by hand too.
 import { Entry } from "../models/Entry.js";
 import { getDriveMatrix as routesDriveMatrix } from "../services/driveTime.js";
 import { listDayEvents, normalizeEvents } from "../services/googleCalendar.js";
@@ -143,7 +145,7 @@ const later = (a, b) => (a > b ? a : b);
  * when late); `lateByMin` is how late, counted from the booked time. A late
  * arrival starts the visit late, so everything after it moves too.
  */
-export function planDay({ date, stops, homeBase, bufferMinutes = 0, homeBy = "", drives }) {
+export function planDay({ date, stops, homeBase, bufferMinutes = 0, homeBy = "", maxDriveMinutes = 0, drives }) {
   const warnings = [];
   const planned = [];
   let previousEnd = null;
@@ -155,6 +157,10 @@ export function planDay({ date, stops, homeBase, bufferMinutes = 0, homeBy = "",
     const driveIn = leg && !leg.unreachable ? leg.minutes : null;
     if (driveIn === null && drives.length) warnings.push(`Could not work out the drive to stop ${stop.order} (${stop.address}).`);
     if (driveIn !== null) totalDrive += driveIn;
+    if (index > 0 && maxDriveMinutes > 0 && driveIn !== null && driveIn > maxDriveMinutes) {
+      const at = stop.scheduledTime ? ` at ${formatSlotTime(stop.scheduledTime)}` : "";
+      warnings.push(`Stop ${stop.order}${at}: about ${driveIn} min from the stop before, over your ${maxDriveMinutes}-minute limit.`);
+    }
 
     const booked = stop.scheduledTime ? chicagoInstant(date, stop.scheduledTime) : null;
     const arriveAt = previousEnd && driveIn !== null ? addMinutes(previousEnd, driveIn) : null;
@@ -222,8 +228,8 @@ const sameBucket = (a, b) => Math.floor(a.getTime() / BUCKET_MS) === Math.floor(
  * that falls in a different 15-minute window, so rush hour is not missed.
  */
 export async function routePlan({ date, stops, settings, now = new Date() }, { getDriveMatrix = routesDriveMatrix } = {}) {
-  const { homeBase, bufferMinutes, homeBy } = settings;
-  if (stops.length === 0) return planDay({ date, stops, homeBase, bufferMinutes, homeBy, drives: [] });
+  const { homeBase, bufferMinutes, homeBy, maxDriveMinutes } = settings;
+  if (stops.length === 0) return planDay({ date, stops, homeBase, bufferMinutes, homeBy, maxDriveMinutes, drives: [] });
 
   const at = (stop) => (stop?.scheduledTime ? chicagoInstant(date, stop.scheduledTime) : null);
   const legs = stops.map((stop, index) => {
@@ -250,5 +256,5 @@ export async function routePlan({ date, stops, settings, now = new Date() }, { g
       if (again && !again.unreachable) drives[0] = again;
     }
   }
-  return planDay({ date, stops, homeBase, bufferMinutes, homeBy, drives });
+  return planDay({ date, stops, homeBase, bufferMinutes, homeBy, maxDriveMinutes, drives });
 }

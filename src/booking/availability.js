@@ -26,8 +26,26 @@ function lockEvents(locks, date) {
     }));
 }
 
+// The drives around a window, kept with the booking for the owner's email
+// (never shown on the booking page: it names where other visits are).
+// `longMin`: a drive this long or longer is pointed out (the far-drive mark).
+function routeOf(slot, settings) {
+  return {
+    fromJobAt: slot.prevStart,
+    fromPlace: slot.prevPlace || "",
+    driveInMin: slot.driveInMin,
+    leaveHomeBy: slot.leaveHomeBy,
+    toJobAt: slot.nextStart,
+    toPlace: slot.nextPlace || "",
+    driveOutMin: slot.driveOutMin,
+    driveHomeMin: slot.driveHomeMin,
+    homeAt: slot.homeAt,
+    longMin: settings.farDriveMinutes > 0 ? settings.farDriveMinutes : 45
+  };
+}
+
 /**
- * Map of date -> [{ start: "HH:MM", at: Date, recommended }] for the customer at
+ * Map of date -> [{ start: "HH:MM", at: Date, recommended, route }] for the customer at
  * `address`, checking the dates one after another so drive times repeat from
  * the cache. A customer moving their visit (`changing`: { bookingId, eventId })
  * does not have their own visit in the way.
@@ -59,7 +77,12 @@ export async function offeredByDate({ dates, address, accountId, settings, confi
     );
     out.set(
       date,
-      result.slots.map((slot) => ({ start: slot.start, at: chicagoInstant(date, slot.start), recommended: slot.recommended }))
+      result.slots.map((slot) => ({
+        start: slot.start,
+        at: chicagoInstant(date, slot.start),
+        recommended: slot.recommended,
+        route: routeOf(slot, settings)
+      }))
     );
   }
   return out;

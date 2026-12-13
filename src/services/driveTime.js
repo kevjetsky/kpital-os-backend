@@ -2,6 +2,11 @@
 // Matrix, traffic-aware). Nothing else in the Slot Finder calls Google Routes,
 // so the provider can be swapped here without touching the slot logic.
 //
+// Every drive is priced with Google's PESSIMISTIC traffic model: a time meant
+// to be longer than the real drive on most days, so a visit is never booked or
+// planned on an average day's traffic. Late at night it adds almost nothing
+// (there is no traffic to be pessimistic about). Same price as the default.
+//
 // getDriveMatrix(legs) takes { from, to, departAt } legs and answers, in the
 // same order, { minutes } or { unreachable: true } for each. Inside it:
 //  - departAt is floored to its 15-minute bucket and moved to at least
@@ -157,6 +162,7 @@ async function runCall(call, apiKey) {
     destinations: intoHub ? [waypoint(legs[0].to)] : legs.map((leg) => waypoint(leg.to)),
     travelMode: "DRIVE",
     routingPreference: "TRAFFIC_AWARE_OPTIMAL",
+    trafficModel: "PESSIMISTIC",
     departureTime
   };
 

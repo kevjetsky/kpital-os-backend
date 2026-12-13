@@ -481,7 +481,9 @@ describe("availability is the Slot Finder's", () => {
     expect((await call("get", `/days?areaToken=${encodeURIComponent(area.areaToken)}`)).status).toBe(200);
     const week = google.elements - before;
     expect(week).toBeGreaterThan(0);
-    expect(week).toBeLessThanOrEqual(30);
+    // Weekday and weekend visits are priced on two different days' traffic
+    // (booking/drive.js trafficDate), so the weekend adds its own few.
+    expect(week).toBeLessThanOrEqual(45);
     const again = google.elements;
     await call("get", `/days?areaToken=${encodeURIComponent(area.areaToken)}`);
     expect(google.elements).toBe(again);
@@ -925,6 +927,32 @@ describe("the customer's change-time link", () => {
 describe("the owner's appointments", () => {
   const newEntry = (owner = accountId) =>
     Entry.create({ accountId: owner, date: new Date(NOW), type: "Repair", income: 120, customerName: "Carlos Test", customerPhone: "+13465550123" });
+
+  it("new-booking email: the drive from the job before and on home, never shown on the booking page", async () => {
+    const day = "2026-12-03";
+    const at = (time) => ({ dateTime: toChicagoRfc3339(chicagoInstant(day, time)) });
+    vi.unstubAllGlobals();
+    google = fakeServices({ events: [{ summary: "Job", location: MAIN, status: "confirmed", start: at("09:00"), end: at("10:00") }] });
+    const area = await checkArea(ELM);
+    const slots = await call("get", `/slots?areaToken=${encodeURIComponent(area.areaToken)}&date=${day}`, { ip: freshIp() });
+    expect(JSON.stringify(slots.body)).not.toMatch(/77002|fromJob|route/);
+    const hold = await call("post", "/hold", { body: { areaToken: area.areaToken, start: toChicagoRfc3339(chicagoInstant(day, "11:00")) }, ip: freshIp() });
+    expect(hold.status, JSON.stringify(hold.body)).toBe(200);
+    const booked = await book(hold.body.holdId, "owner-route-1");
+    expect(booked.status, JSON.stringify(booked.body)).toBe(200);
+    expect(JSON.stringify(booked.body)).not.toContain("77002");
+
+    const saved = await Booking.findOne({ accountId, bookingId: booked.body.bookingId }).lean();
+    expect(saved.route).toMatchObject({ fromJobAt: "9:00 AM", fromPlace: "Houston 77002", toJobAt: null, longMin: 45 });
+    expect(saved.route.driveInMin).toBeGreaterThan(0);
+    expect(saved.route.driveHomeMin).toBeGreaterThan(0);
+    const owner = google.emails.find((m) => m.to[0] === "owner@example.com");
+    expect(owner.html).toContain("Your drive &middot; heavy traffic");
+    expect(owner.html).toContain("From your 9:00 AM job (Houston 77002)");
+    expect(owner.html).toContain("Then home");
+    expect(owner.text).toContain("Your drive (heavy traffic):");
+    expect(owner.text).toMatch(/- From your 9:00 AM job \(Houston 77002\): about \d+ min/);
+  });
 
   it("new-booking email: a ready-made text to the customer, in their language", async () => {
     const { hold } = await holdFirstSlot();

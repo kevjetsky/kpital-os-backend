@@ -5,7 +5,7 @@
 // record moved, then the old event removed. Both sides get an email.
 import { deleteEvent, insertEvent } from "../../services/googleCalendar.js";
 import { chicagoTime } from "../../slotFinder/time.js";
-import { context, freshSlots, linkContext, waitForNotify, windowFits } from "../http/context.js";
+import { context, fittingWindow, freshSlots, linkContext, waitForNotify } from "../http/context.js";
 import { HttpError, log } from "../http/errors.js";
 import { customerLinks } from "../http/links.js";
 import { Booking, BookingLock } from "../models.js";
@@ -34,12 +34,13 @@ async function claimNewTime(ctx, booking, holdId) {
 
   const claimed = await claimHold(accountId, holdId, ctx.now);
   if (!claimed.ok) throw new HttpError(409, claimed.reason === "hold_claimed" ? "slot_taken" : "hold_expired");
-  if (!(await windowFits(ctx, area, hold.date, chicagoTime(new Date(hold.start)), { exceptHoldId: holdId }))) {
+  const fit = await fittingWindow(ctx, area, hold.date, chicagoTime(new Date(hold.start)), { exceptHoldId: holdId });
+  if (!fit) {
     await releaseHold(accountId, holdId);
     log("booking_rejected", { route: "change", reason: "no_longer_fits" });
     throw new HttpError(409, "slot_taken", { slots: await freshSlots(ctx, area, hold.date) });
   }
-  return { hold, area };
+  return { hold, area, route: fit.route };
 }
 
 export async function change(req, res) {
@@ -51,7 +52,7 @@ export async function change(req, res) {
   if (!canChange(booking, ctx.config, ctx.now)) throw new HttpError(409, refusal(booking, ctx.config, ctx.now), publicBooking(booking, ctx.now, ctx.config));
 
   const holdId = typeof req.body?.holdId === "string" ? req.body.holdId : "";
-  const { hold, area } = await claimNewTime(ctx, booking, holdId);
+  const { hold, area, route } = await claimNewTime(ctx, booking, holdId);
   const start = new Date(hold.start);
   const end = new Date(hold.end);
 
@@ -68,7 +69,7 @@ export async function change(req, res) {
   // Moved only if it is still the same booked visit (not cancelled or moved meanwhile).
   const moved = await Booking.findOneAndUpdate(
     { accountId, bookingId: booking.bookingId, status: "booked", start: booking.start },
-    { $set: { start, end, date: hold.date, eventId: event.id, calendarLink: event.htmlLink, changedAt: ctx.now }, $inc: { changeCount: 1 } },
+    { $set: { start, end, date: hold.date, eventId: event.id, calendarLink: event.htmlLink, changedAt: ctx.now, route: route ?? null }, $inc: { changeCount: 1 } },
     { new: true }
   ).lean();
   if (!moved) {

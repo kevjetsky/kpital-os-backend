@@ -83,7 +83,11 @@ const bookingSchema = new mongoose.Schema(
     entryId: { type: mongoose.Schema.Types.ObjectId, default: null },
     loggedAt: { type: Date, default: null },
     // When the review request email went out (once per booking).
-    reviewRequestedAt: { type: Date, default: null }
+    reviewRequestedAt: { type: Date, default: null },
+    // The drives around the visit when it was booked or moved, for the owner's
+    // email (booking/availability.js routeOf): fromJobAt/fromPlace/driveInMin
+    // or leaveHomeBy, toJobAt/toPlace/driveOutMin or driveHomeMin/homeAt, longMin.
+    route: { type: mongoose.Schema.Types.Mixed, default: null }
   },
   { timestamps: true }
 );

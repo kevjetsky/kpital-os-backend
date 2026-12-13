@@ -6,6 +6,7 @@ import { BRAND } from "./brand.js";
 import { escapeHtml as e, mapsLink, prettyPhone, windowLabel } from "./format.js";
 import { textLinkUrl } from "../http/links.js";
 import { firstName, receivedText, smsHref } from "./ownerTexts.js";
+import { routeLines } from "./route.js";
 
 const TONES = {
   new: { pill: "New booking", bg: "#dbeafe", fg: BRAND.primary },
@@ -73,6 +74,24 @@ function problemBlock(booking) {
   return parts.join("");
 }
 
+// The drives either side of the visit, as worked out when it was booked.
+function routeBlock(booking) {
+  const lines = routeLines(booking.route);
+  if (lines.length === 0) return "";
+  const rows = lines
+    .map((line) => {
+      const color = line.long ? "#b45309" : BRAND.text;
+      const flag = line.long ? `<div style="font-size:12px;font-weight:700;color:#b45309">&#9888;&#65039; Long drive</div>` : "";
+      const note = line.note ? `<div style="font-size:12px;color:${BRAND.muted}">${e(line.note)}</div>` : "";
+      return `<tr><td valign="top" style="padding:6px 12px 6px 0;font-size:14px;color:${BRAND.text}">${e(line.label)}${note}</td><td valign="top" align="right" style="padding:6px 0;white-space:nowrap;font-size:15px;font-weight:700;color:${color}">${line.minutes} min${flag}</td></tr>`;
+    })
+    .join("");
+  return `<tr><td style="padding:16px 0 0">
+<div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:${BRAND.muted};margin-bottom:4px">Your drive &middot; heavy traffic</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${BRAND.line};border-bottom:1px solid ${BRAND.line}">${rows}</table>
+</td></tr>`;
+}
+
 // The "text the customer" bubble and button (new and moved bookings).
 function textBlock(booking, config) {
   const body = receivedText(booking, config);
@@ -134,6 +153,7 @@ export function ownerEmailHtml(booking, config, { kind = "new", note = "" } = {}
 ${note ? `<div style="margin-top:8px;font-size:14px;font-weight:600;color:${tone.fg}">${e(note)}</div>` : ""}
 </td></tr>
 ${customerBlock(booking)}
+${live ? routeBlock(booking) : ""}
 ${live ? problemBlock(booking) : ""}
 ${live ? textBlock(booking, config) : ""}
 ${actionsBlock(booking, config)}

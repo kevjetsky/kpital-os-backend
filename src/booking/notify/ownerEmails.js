@@ -3,6 +3,13 @@
 import { mapsLink, prettyPhone, whenLabel } from "./format.js";
 import { ownerEmailHtml, sourceLabel } from "./ownerEmailHtml.js";
 import { receivedText } from "./ownerTexts.js";
+import { routeText } from "./route.js";
+
+// "Your drive (heavy traffic):" and a line per drive, or nothing.
+const driveLines = (booking) => {
+  const lines = routeText(booking.route);
+  return lines.length ? ["", "Your drive (heavy traffic):", ...lines.map((line) => `- ${line}`)] : [];
+};
 
 function plainDetails(booking) {
   return [
@@ -25,7 +32,7 @@ function plainDetails(booking) {
 export function ownerEmail(booking, config) {
   const when = whenLabel(booking.start);
   const subject = `${config.emailSubjectPrefix}New booking: ${when} - ${booking.serviceLabel}`;
-  const text = [`When: ${when}`, ...plainDetails(booking), "", `Text to send them: ${receivedText(booking, config)}`].join("\n");
+  const text = [`When: ${when}`, ...plainDetails(booking), ...driveLines(booking), "", `Text to send them: ${receivedText(booking, config)}`].join("\n");
   return { subject, text, html: ownerEmailHtml(booking, config, { kind: "new" }) };
 }
 
@@ -40,6 +47,7 @@ export function ownerMovedEmail(booking, config, { from, oldEvent = "deleted" })
     `Now: ${when}`,
     `Was: ${was}`,
     ...plainDetails(booking),
+    ...driveLines(booking),
     "",
     oldEvent === "delete_failed"
       ? "The new time is on Google Calendar, but the OLD event could NOT be removed. Delete it by hand."

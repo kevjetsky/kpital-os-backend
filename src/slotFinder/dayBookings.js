@@ -31,6 +31,19 @@ export async function nearestBooking(customerPoint, events, locate) {
 
 export const overlaps = (event, start, end) => event.start < end && event.end > start;
 
+/**
+ * Where a booking is, in a few words: "810 Brooks Ave, Rosenberg, TX 77471"
+ * is "Rosenberg 77471". Empty when the location has no city or ZIP (a bare
+ * street line typed into the calendar).
+ */
+export function placeLabel(location) {
+  const parts = String(location ?? "").split(",").map((part) => part.trim()).filter(Boolean);
+  const stateAt = parts.findIndex((part, index) => index > 0 && /^[A-Za-z]{2}\s+\d{5}\b/.test(part));
+  if (stateAt === -1) return parts.length >= 3 ? parts[1] : "";
+  const zip = /\d{5}/.exec(parts[stateAt])[0];
+  return stateAt > 1 ? `${parts[stateAt - 1]} ${zip}` : zip;
+}
+
 export const noBookedJobs = async () => [];
 
 // The day's bookings: Google Calendar's, plus jobs booked in the app with a time.

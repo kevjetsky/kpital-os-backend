@@ -336,10 +336,11 @@ describe("neighbors and decision rules", () => {
     expect(routeCalls[0].legs).toHaveLength(1);
   });
 
-  it("a long drive is just arithmetic", async () => {
+  it("a long drive is just arithmetic (with the drive limit off)", async () => {
     const { starts } = await run({
       items: [timed("11:00", "12:00", { location: KATY })],
-      drives: { "katy>pasadena": 200, "pasadena>katy": 200 }
+      drives: { "katy>pasadena": 200, "pasadena>katy": 200 },
+      settings: { ...defaultSlotFinderSettings(), maxDriveMinutes: 0 }
     });
     // 12:00 + 200 + 10 = 15:30: 15:00 out, 17:00 in. 09:00 needs 09:00 + 60 + 200 + 10 <= 11:00: out.
     expect(starts).toEqual(["17:00", "19:00", "21:00"]);
@@ -494,6 +495,36 @@ describe("the day's last job, ranking and far addresses", () => {
 
     // No lookups (or nothing placed): no hint.
     expect((await run({ items: [timed("15:00", "16:00", { location: KATY })] })).result.nearby).toBeNull();
+  });
+
+  it("never offers a slot over the drive limit from the job before or to the job after, however much time is free", async () => {
+    const items = [timed("11:00", "12:00", { location: KATY }), timed("19:00", "20:00", { location: SPRING })];
+    // 13:00-17:00 have hours to spare either side, but the job after is 65 min away.
+    const toNext = await run({ items, drives: { "katy>pasadena": 40, "pasadena>spring": 65, "home>pasadena": 90 } });
+    expect(toNext.starts).toEqual(["09:00", "21:00"]);
+    expect(toNext.result.warnings).toContainEqual(expect.stringMatching(/The 1:00 PM slot was not offered: the drive to your 7:00 PM job is about 65 min, over your 60-minute limit\./));
+
+    // Coming from a job 70 min away is the same.
+    const fromPrev = await run({ items, drives: { "katy>pasadena": 70, "home>pasadena": 90 } });
+    expect(fromPrev.starts).toEqual(["09:00", "21:00"]);
+    expect(fromPrev.result.warnings).toContainEqual(expect.stringMatching(/drive from your 11:00 AM job is about 70 min/));
+
+    // Exactly the limit is fine (15:00: 60 min either side; 13:00 and 17:00 are simply too
+    // tight), and drives from and to home are never limited (09:00 is 90 min from home).
+    const atLimit = await run({ items, drives: { "katy>pasadena": 60, "pasadena>spring": 60, "home>pasadena": 90, "pasadena>home": 90 } });
+    expect(atLimit.starts).toEqual(["09:00", "15:00", "21:00"]);
+
+    // A limit of 0 switches it off.
+    const off = await run({ items, drives: { "katy>pasadena": 70, "pasadena>spring": 65 }, settings: { ...defaultSlotFinderSettings(), maxDriveMinutes: 0 } });
+    expect(off.starts).toEqual(["09:00", "15:00", "21:00"]);
+  });
+
+  it("keeps the drive limit as saved, and falls back to 60 when it is missing or malformed", () => {
+    expect(defaultSlotFinderSettings().maxDriveMinutes).toBe(60);
+    expect(mergeWithDefaults({ maxDriveMinutes: 45 }).maxDriveMinutes).toBe(45);
+    expect(mergeWithDefaults({ maxDriveMinutes: 0 }).maxDriveMinutes).toBe(0);
+    expect(mergeWithDefaults({}).maxDriveMinutes).toBe(60);
+    expect(mergeWithDefaults({ maxDriveMinutes: -5 }).maxDriveMinutes).toBe(60);
   });
 
   it("flags an address past the far-drive mark, and stays quiet inside it", async () => {
