@@ -16,13 +16,15 @@ export function customerLinks(req, ctx, bookingId, end) {
   return { cancelUrl: `${site}/book/cancel#t=${token}`, changeUrl: `${site}/book/change#t=${token}` };
 }
 
-// The web link behind a "Text …" button in a booking email ("owner": the owner
-// texts the customer; "us": the customer texts the business). Gmail drops
-// sms: links, so the button opens GET /text, which hands the text to Messages.
-// Empty when links can't be signed (a test copy without the secret).
-export function textLinkUrl(booking, config, kind) {
+// The web link behind a "Text …" button ("owner": the owner's "we got your
+// appointment"; "onmyway": the owner's "I'm on my way"; "us": the customer
+// texts the business). Gmail and chat apps drop sms: links, so the button
+// opens GET /text, which hands the text to Messages. Empty when links can't
+// be signed (a test copy without the secret) or the visit is long over.
+export function textLinkUrl(booking, config, kind, now = new Date()) {
   if (!config.areaTokenSecret || !config.apiUrl) return "";
   const expiresAt = addMinutes(new Date(booking.end), LINK_DAYS_AFTER * 24 * 60);
+  if (!(expiresAt > now)) return "";
   const token = signTextToken(booking.bookingId, kind, config.areaTokenSecret, { expiresAt });
   return `${config.apiUrl}/api/public/booking/text?t=${token}`;
 }

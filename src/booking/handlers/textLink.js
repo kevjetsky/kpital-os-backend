@@ -7,7 +7,7 @@ import { rateLimit } from "../http/guards.js";
 import { Booking, bookingIndexesReady } from "../models.js";
 import { EMAIL_WORDS } from "../notify/brand.js";
 import { escapeHtml as e } from "../notify/format.js";
-import { firstName, receivedText, smsHref } from "../notify/ownerTexts.js";
+import { firstName, onMyWayText, receivedText, smsHref } from "../notify/ownerTexts.js";
 
 const WORDS = {
   en: { opening: "Opening Messages…", hint: "If Messages didn't open, tap the button.", open: "Open Messages", gone: "This link has expired." },
@@ -56,10 +56,15 @@ export async function textLink(req, res) {
   // The owner reads English; the customer reads the language they booked in.
   const lang = link.kind === "us" && booking.language === "es" ? "es" : "en";
   const words = WORDS[lang];
+  const toCustomer = link.kind !== "us";
   const message =
-    link.kind === "owner" ? receivedText(booking, config) : EMAIL_WORDS[lang].textBody(booking.bookingId);
-  const href = link.kind === "owner" ? smsHref(booking.phone, message) : smsHref(config.businessPhone, message);
-  const button = link.kind === "owner" ? `Text ${firstName(booking.name) || "customer"}` : words.open;
+    link.kind === "owner"
+      ? receivedText(booking, config)
+      : link.kind === "onmyway"
+        ? onMyWayText(booking, config)
+        : EMAIL_WORDS[lang].textBody(booking.bookingId);
+  const href = toCustomer ? smsHref(booking.phone, message) : smsHref(config.businessPhone, message);
+  const button = toCustomer ? `Text ${firstName(booking.name) || "customer"}` : words.open;
   res.send(
     page(lang, {
       title: words.opening,

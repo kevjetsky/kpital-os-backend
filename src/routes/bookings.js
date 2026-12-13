@@ -17,6 +17,7 @@ import { loadBookingConfig } from "../booking/config.js";
 import { Booking } from "../booking/models.js";
 import { sendReviewRequest } from "../booking/notify.js";
 import { ownerTexts } from "../booking/notify/ownerTexts.js";
+import { textLinkUrl } from "../booking/http/links.js";
 import { turnedAwaySummary } from "../booking/turnedAway.js";
 import { Entry } from "../models/Entry.js";
 
@@ -41,11 +42,21 @@ async function loggedEntries(accountId, bookings) {
   return new Map(entries.map((entry) => [String(entry._id), entry]));
 }
 
+// Each text as an sms: link (the app's buttons) and as a web link that opens
+// Messages from anywhere sms: links are dropped (email, a chat with Claude).
+function textsOf(booking, config) {
+  const texts = ownerTexts(booking, config);
+  return {
+    received: { ...texts.received, link: textLinkUrl(booking, config, "owner") },
+    onMyWay: { ...texts.onMyWay, link: textLinkUrl(booking, config, "onmyway") }
+  };
+}
+
 function ownerView(booking, config, entries) {
   const entry = booking.entryId ? entries.get(String(booking.entryId)) : null;
   return {
     ...booking,
-    texts: ownerTexts(booking, config),
+    texts: textsOf(booking, config),
     // A logged record that was deleted since shows as not logged.
     entry: entry
       ? { _id: String(entry._id), invoiceNumber: entry.invoiceNumber, status: entry.status, jobStatus: entry.jobStatus, total: (entry.income || 0) + (entry.salesTax || 0) }

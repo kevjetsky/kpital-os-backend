@@ -948,6 +948,13 @@ describe("the owner's appointments", () => {
     const { texts } = list.body[0];
     expect(texts.received.body).toMatch(/^¡Hola Carlos! Soy Kevin de We-Fix-Consoles\. Ya recibimos su cita para el /);
     expect(texts.onMyWay.href.startsWith("sms:+13465550123?&body=")).toBe(true);
+    // The same texts as web links, for where sms: links are dropped (email, a chat with Claude).
+    expect(texts.received.link).toMatch(/^https:\/\/api\.kpitaltech\.com\/api\/public\/booking\/text\?t=/);
+    const onMyWay = await request(app).get(texts.onMyWay.link.replace("https://api.kpitaltech.com", ""));
+    expect(onMyWay.status).toBe(200);
+    expect(onMyWay.text).toContain("sms:+13465550123?&amp;body=");
+    expect(onMyWay.text).toContain("Ya voy en camino a su cita");
+    expect(onMyWay.text).toContain("Text Carlos");
   });
 
   it("logs a job record for a visit and asks for a review once; the list shows the record", async () => {
