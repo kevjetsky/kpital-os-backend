@@ -523,9 +523,24 @@ describe("the service area", () => {
     ];
     for (const [address, where] of cases) {
       const res = await call("post", "/check-area", { body: { address }, ip: freshIp() });
-      expect(res.body, address).toEqual({ inside: false, reason: "outside_area", ...where });
+      const { lat, lng } = point(address);
+      expect(res.body, address).toEqual({ inside: false, reason: "outside_area", ...where, near: { lat, lng } });
     }
     expect(google.routesCalls).toBe(0);
+  });
+
+  it("the area map: the outline of the served ZIP codes, cached by the browser", async () => {
+    const res = await call("get", "/area-map");
+    expect(res.status).toBe(200);
+    expect(res.headers["cache-control"]).toBe("public, max-age=3600");
+    expect(res.body.outline.type).toBe("MultiPolygon");
+    expect(res.body.outline.coordinates.length).toBeGreaterThan(0);
+    const [[south, west], [north, east]] = res.body.bounds;
+    // Around Houston.
+    expect(south).toBeLessThan(29.76);
+    expect(north).toBeGreaterThan(29.76);
+    expect(west).toBeLessThan(-95.36);
+    expect(east).toBeGreaterThan(-95.36);
   });
 
   it("an address the lookup can't find says so instead of \"outside\"", async () => {
@@ -641,7 +656,8 @@ describe("Google address lookups (GOOGLE_PLACES_API_KEY)", () => {
 
   it("a picked address outside the area is saved with its county", async () => {
     const res = await call("post", "/check-area", { body: { address: "300 Oak St, Conroe, TX", placeId: "ChIJconroeOakbbbb" }, ip: freshIp() });
-    expect(res.body).toEqual({ inside: false, reason: "outside_area", zip: "77301", city: "Conroe" });
+    expect(res.body).toMatchObject({ inside: false, reason: "outside_area", zip: "77301", city: "Conroe" });
+    expect(Object.keys(res.body.near)).toEqual(["lat", "lng"]);
     expect(await BookingTurnedAway.findOne({ accountId }).lean()).toMatchObject({ zip: "77301", county: "Montgomery County", reason: "zip_out" });
   });
 

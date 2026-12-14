@@ -116,8 +116,16 @@ export async function checkArea(req, res) {
       ctx.now
     );
     // What the customer is told when we don't go there: the ZIP code and city,
-    // so they can see which address we checked.
-    return res.json({ inside: false, reason: "outside_area", zip: place.zip || "", city: place.city || "" });
+    // so they can see which address we checked, and roughly where it is (about
+    // 100 m), for the pin on the service-area map.
+    const near = (value) => Math.round(value * 1000) / 1000;
+    return res.json({
+      inside: false,
+      reason: "outside_area",
+      zip: place.zip || "",
+      city: place.city || "",
+      near: { lat: near(place.lat), lng: near(place.lng) }
+    });
   }
   const areaToken = signAreaToken({ a: place.address, p: point, k: addressKeyOf(place.address) }, ctx.config.areaTokenSecret, {
     now: ctx.now.getTime()

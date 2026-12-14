@@ -4,6 +4,7 @@
 //   GET  /status       on/off and which parts are live
 //   POST /suggest      address suggestions as the customer types
 //   POST /check-area   is the address in the service area? -> areaToken
+//   GET  /area-map     the outline of the service area, for a map
 //   GET  /days         the days with a window that fits this address
 //   GET  /slots        a day's windows
 //   POST /hold         hold a window for 10 minutes
@@ -21,6 +22,7 @@
 // The handlers live in ./handlers, the shared request plumbing in ./http.
 import express, { Router } from "express";
 import { checkArea, suggest } from "./handlers/address.js";
+import { areaMap } from "./handlers/areaMap.js";
 import { book } from "./handlers/book.js";
 import { change } from "./handlers/change.js";
 import { cancel, manage } from "./handlers/manage.js";
@@ -40,6 +42,7 @@ router.use(express.json({ limit: "16kb" }));
 router.get("/status", route(status));
 router.post("/suggest", route(suggest));
 router.post("/check-area", route(checkArea));
+router.get("/area-map", route(areaMap));
 router.get("/days", route(days));
 router.get("/slots", route(slots));
 router.post("/hold", route(hold));
