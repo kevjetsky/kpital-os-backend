@@ -8,3 +8,7 @@ npm-debug.log*
 coverage
 dist
 app.yaml
+backups
+.vapid-keys.txt
+.env.*
+_*.mjs

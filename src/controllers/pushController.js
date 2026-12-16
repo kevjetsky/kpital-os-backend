@@ -29,7 +29,7 @@ export const subscribe = asyncHandler(async (req, res) => {
       keys: { p256dh, auth },
       userAgent: String(body.userAgent || req.get("user-agent") || "").slice(0, 300)
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
   );
 
   return res.status(201).json({ ok: true });

@@ -16,6 +16,7 @@
 
 import mongoose from "mongoose";
 import { Entry } from "../src/models/Entry.js";
+import { confirmDatabaseTarget } from "../src/dbTarget.js";
 
 const FROM_TYPE = "Payroll";
 const TO_TYPE = "Owner Draw";
@@ -95,6 +96,8 @@ async function main() {
     console.error("MONGODB_URI is required.");
     process.exit(1);
   }
+
+  confirmDatabaseTarget(uri);
 
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
   console.log("Connected.%s", DRY_RUN ? " DRY RUN — nothing will be written." : "");

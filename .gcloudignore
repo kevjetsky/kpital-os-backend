@@ -1,11 +1,31 @@
+# Files gcloud must not upload to App Engine. Without an entry here a file is
+# copied into the staging bucket and onto every instance, so anything with
+# secrets or customer data must be listed. (app.yaml itself is the deploy
+# descriptor and is read by gcloud.)
 .gcloudignore
 .git
 .gitignore
+.github
 node_modules
 npm-debug.log*
-.env
-.env.local
-.env.*.local
+*.log
 .DS_Store
 coverage
 dist
+
+# Secrets and local-only config
+.env
+.env.*
+.vapid-keys.txt
+app.booking-*.yaml
+test.yaml
+beta.yaml
+results.json
+
+# Customer data and local tooling
+backups/
+_*.mjs
+docs/
+scripts/
+src/__tests__/
+vitest.config.js

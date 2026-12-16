@@ -11,6 +11,7 @@
 
 import mongoose from "mongoose";
 import { Settings } from "../src/models/Settings.js";
+import { confirmDatabaseTarget } from "../src/dbTarget.js";
 
 const OWNER_EMAIL = "kevin.gnzlz@kpitaltech.com";
 
@@ -20,6 +21,8 @@ async function main() {
     console.error("MONGODB_URI is required.");
     process.exit(1);
   }
+
+  confirmDatabaseTarget(uri);
 
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
   const settings = await Settings.findOne({ key: "main" });

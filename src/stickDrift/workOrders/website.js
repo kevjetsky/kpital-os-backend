@@ -5,6 +5,7 @@ import { sendToAccount } from "../../services/notificationService.js";
 import { postageMode, priceCents, stickDriftAccountId } from "../config.js";
 import { StickDriftError } from "../statusMachine.js";
 import { attachInboundLabel, hasWorkingLabel, inboundLabelPdf, makeInboundLabel } from "./inboundLabel.js";
+import { verifyLabelTicket } from "./labelTicket.js";
 import { getWorkOrderByToken, labelChanged, postageStatusIs, requireShop } from "./shared.js";
 
 // A push to the owner's phone for each new order. Best effort: never fails the order.
@@ -89,7 +90,7 @@ export async function selfShipByToken(token) {
       "postage.status": postageStatusIs(before),
     },
     { $set: set },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!updated) throw labelChanged();
   return updated;
@@ -97,5 +98,13 @@ export async function selfShipByToken(token) {
 
 export async function inboundLabelPdfByToken(token) {
   const workOrder = await getWorkOrderByToken(token);
+  return { pdf: await inboundLabelPdf(workOrder), workOrderNumber: workOrder.workOrderNumber };
+}
+
+// The label PDF behind a label ticket (labelTicket.js): the ticket already proved the token.
+export async function inboundLabelPdfByTicket(ticket) {
+  const id = verifyLabelTicket(ticket);
+  const workOrder = id && (await StickDriftWorkOrder.findOne({ _id: id }).setOptions({ allowCrossAccount: true }));
+  if (!workOrder) throw new StickDriftError("This label link has expired. Open your label page again.", "not_found", 404);
   return { pdf: await inboundLabelPdf(workOrder), workOrderNumber: workOrder.workOrderNumber };
 }

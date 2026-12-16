@@ -2,8 +2,11 @@ import "dotenv/config";
 import mongoose from "mongoose";
 import { ReferenceOption } from "../src/models/ReferenceOption.js";
 import { normalizePhoneKey, normalizeInstagramHandle } from "../src/utils.js";
+import { confirmDatabaseTarget } from "../src/dbTarget.js";
 
 if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI is required");
+
+confirmDatabaseTarget(process.env.MONGODB_URI);
 
 await mongoose.connect(process.env.MONGODB_URI);
 try {

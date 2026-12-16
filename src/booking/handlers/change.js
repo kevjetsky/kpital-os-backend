@@ -70,7 +70,7 @@ export async function change(req, res) {
   const moved = await Booking.findOneAndUpdate(
     { accountId, bookingId: booking.bookingId, status: "booked", start: booking.start },
     { $set: { start, end, date: hold.date, eventId: event.id, calendarLink: event.htmlLink, changedAt: ctx.now, route: route ?? null }, $inc: { changeCount: 1 } },
-    { new: true }
+    { returnDocument: "after" }
   ).lean();
   if (!moved) {
     await deleteEvent(event.id, { calendarId: booking.calendarId || ctx.config.calendarId }).catch(() => {});

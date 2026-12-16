@@ -47,7 +47,7 @@ export async function ownerBuyReturnLabel(accountId, workOrderNumber, { rateId }
       $or: [{ returnLabelBuyingAt: null }, { returnLabelBuyingAt: { $lt: new Date(now.getTime() - BUY_LOCK_MS) } }],
     },
     { $set: { returnLabelBuyingAt: now } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!claimed) throw new StickDriftError("A return label is already being bought. Reload in a moment.", "conflict", 409);
   let label;
@@ -68,7 +68,7 @@ export async function ownerBuyReturnLabel(accountId, workOrderNumber, { rateId }
         returnLabelBuyingAt: null,
       },
     },
-    { new: true }
+    { returnDocument: "after" }
   );
 }
 

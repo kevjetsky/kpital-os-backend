@@ -16,9 +16,10 @@ if (process.env.SENTRY_DSN) {
 
 console.log("Booting API...");
 
-const [{ default: mongoose }, { default: app }] = await Promise.all([
+const [{ default: mongoose }, { default: app }, { assertSafeDatabase, databaseHost }] = await Promise.all([
   import("mongoose"),
-  import("./app.js")
+  import("./app.js"),
+  import("./dbTarget.js")
 ]);
 
 const port = Number(process.env.PORT || 4000);
@@ -44,6 +45,9 @@ async function connectDatabase() {
     console.log("Connected to in-memory MongoDB.");
     return;
   }
+
+  assertSafeDatabase(process.env.MONGODB_URI);
+  console.log(`Connecting to MongoDB at ${databaseHost(process.env.MONGODB_URI) || "(unreadable host)"}.`);
 
   try {
     await mongoose.connect(process.env.MONGODB_URI, {

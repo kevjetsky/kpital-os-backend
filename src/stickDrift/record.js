@@ -159,7 +159,7 @@ export async function logRecord(accountId, workOrderNumber, { inventoryItemId = 
   const claimed = await StickDriftWorkOrder.findOneAndUpdate(
     { ...scope, $or: [{ recordLoggingAt: null }, { recordLoggingAt: { $lt: new Date(now.getTime() - LOCK_MS) } }] },
     { $set: { recordLoggingAt: now } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!claimed) throw new StickDriftError("The record is already being logged. Reload in a moment.", "conflict", 409);
 
@@ -199,7 +199,7 @@ export async function logRecord(accountId, workOrderNumber, { inventoryItemId = 
     const updated = await StickDriftWorkOrder.findOneAndUpdate(
       scope,
       { $set: { record: { entryId: entry._id, invoiceNumber: entry.invoiceNumber, loggedAt: now }, recordLoggingAt: null } },
-      { new: true }
+      { returnDocument: "after" }
     );
     return { workOrder: updated, record: recordSummary(entry) };
   } catch (err) {

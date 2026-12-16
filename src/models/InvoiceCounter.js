@@ -24,7 +24,7 @@ export async function nextInvoiceNumber(accountId, session = null) {
   const counter = await InvoiceCounter.findOneAndUpdate(
     { accountId },
     { $inc: { seq: 1 } },
-    { new: true, upsert: true, setDefaultsOnInsert: true, session }
+    { returnDocument: "after", upsert: true, setDefaultsOnInsert: true, session }
   );
   return formatInvoiceNumber(counter.seq);
 }

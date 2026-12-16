@@ -11,6 +11,7 @@
 import mongoose from "mongoose";
 import { Entry } from "../src/models/Entry.js";
 import { RecurringEntry } from "../src/models/RecurringEntry.js";
+import { confirmDatabaseTarget } from "../src/dbTarget.js";
 
 const OLD = "Parts";
 const NEW = "Tools & Equipment";
@@ -21,6 +22,8 @@ async function main() {
     console.error("MONGODB_URI is required.");
     process.exit(1);
   }
+
+  confirmDatabaseTarget(uri);
 
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
   console.log("Connected. Migrating category %j -> %j ...", OLD, NEW);

@@ -49,7 +49,7 @@ export const logout = (_req, res) => {
 // POST /api/auth/logout-all: ends every session of this account, this one
 // included, along with the token the MCP server uses (it needs a new one).
 export const logoutAll = asyncHandler(async (req, res) => {
-  const account = await Settings.findByIdAndUpdate(req.accountId, { $inc: { sessionEpoch: 1 } }, { new: true })
+  const account = await Settings.findByIdAndUpdate(req.accountId, { $inc: { sessionEpoch: 1 } }, { returnDocument: "after" })
     .select("sessionEpoch")
     .lean();
   if (account) rememberSessionEpoch(req.accountId, account.sessionEpoch);

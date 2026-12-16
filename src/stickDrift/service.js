@@ -10,6 +10,7 @@
 export {
   createWorkOrder,
   inboundLabelPdfByToken,
+  inboundLabelPdfByTicket,
   retryInboundLabelByToken,
   selfShipByToken,
 } from "./workOrders/website.js";

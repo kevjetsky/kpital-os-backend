@@ -1,6 +1,6 @@
 import express, { Router } from "express";
 import cors from "cors";
-import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+import { rateLimit, ipKeyGenerator } from "express-rate-limit";
 import { z } from "zod";
 import { requireAuth } from "../middleware/auth.js";
 import { queryFromBody } from "../middleware/queryFromBody.js";
@@ -21,6 +21,8 @@ import { PostageError } from "../stickDrift/postage.js";
 import * as stickDrift from "../stickDrift/service.js";
 import { logRecord, recordPreview } from "../stickDrift/record.js";
 import { suggestReturnAddresses } from "../stickDrift/addressSuggestions.js";
+import { signLabelTicket } from "../stickDrift/workOrders/labelTicket.js";
+import { verifyTurnstile } from "../booking/http/guards.js";
 
 // ─── Shared ─────────────────────────────────────────────────────────────────
 
@@ -80,6 +82,8 @@ const workOrderSchema = z.object({
   }),
   // Older site builds send no choice: they always offered the prepaid label.
   shipping: z.enum(SHIPPING_CHOICES, { message: "Choose how you'll ship it." }).optional().default("prepaid"),
+  // Cloudflare Turnstile, checked when STICK_DRIFT_TURNSTILE_SECRET is set.
+  turnstileToken: z.string().max(4096).optional(),
 });
 
 // ─── Public router: /api/public/stick-drift (website, no bearer token) ──────
@@ -129,10 +133,52 @@ publicStickDriftRouter.post(
   express.json({ limit: "10kb" }),
   validate(workOrderSchema),
   handler(async (req, res) => {
+    // With a Turnstile secret configured, a bot cannot fill the order form in a
+    // loop (each order notifies the owner's phone). Without one, orders are
+    // taken as before, so the site and the API can be switched over in any order.
+    const turnstileSecret = String(process.env.STICK_DRIFT_TURNSTILE_SECRET || "").trim();
+    if (turnstileSecret && !(await verifyTurnstile(req.body.turnstileToken, req.ip, { turnstileSecret }))) {
+      return res.status(403).json({ message: "Please confirm you're not a robot, then send it again.", code: "turnstile_failed" });
+    }
     const workOrder = await stickDrift.createWorkOrder(req.body);
     res.status(201).json({ workOrderNumber: workOrder.workOrderNumber, token: workOrder.token });
   })
 );
+
+// ─── The label page, token in the body ──────────────────────────────────────
+// The order token unlocks the customer's name and home address, so the
+// current site sends it in POST bodies, never in a URL (URLs are kept in
+// request logs). The label PDF opens from a 30-minute ticket instead
+// (labelTicket.js). The token-in-path routes further down stay for older site
+// builds and saved pages.
+
+const tokenBody = [express.json({ limit: "1kb" }), validate(z.object({ token: z.string().max(100) }))];
+
+function labelPage(workOrder) {
+  const view = stickDrift.labelView(workOrder);
+  if (view.postage?.status !== "ready" || view.shipping === "self") return view;
+  return { ...view, labelPdfPath: `/public/stick-drift/label/pdf/${signLabelTicket(workOrder)}` };
+}
+
+publicStickDriftRouter.post("/label/view", limiter(READ_LIMIT), ...tokenBody, handler(async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json(labelPage(await stickDrift.getWorkOrderByToken(req.body.token)));
+}));
+
+publicStickDriftRouter.post("/label/make", limiter(CREATE_LIMIT), ...tokenBody, handler(async (req, res) => {
+  res.json(labelPage(await stickDrift.retryInboundLabelByToken(req.body.token)));
+}));
+
+publicStickDriftRouter.post("/label/self-ship", limiter(CREATE_LIMIT), ...tokenBody, handler(async (req, res) => {
+  res.json(labelPage(await stickDrift.selfShipByToken(req.body.token)));
+}));
+
+publicStickDriftRouter.get("/label/pdf/:ticket", limiter(READ_LIMIT), handler(async (req, res) => {
+  const { pdf, workOrderNumber } = await stickDrift.inboundLabelPdfByTicket(req.params.ticket);
+  sendPdf(res, pdf, `usps-label-${workOrderNumber}.pdf`);
+}));
+
+// Older site builds: the token in the path.
 
 publicStickDriftRouter.get("/work-orders/:token", limiter(READ_LIMIT), handler(async (req, res) => {
   res.set("Cache-Control", "no-store");

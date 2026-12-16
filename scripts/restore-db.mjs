@@ -21,6 +21,7 @@
 import fs from "node:fs/promises";
 import mongoose from "mongoose";
 import { readDump, restoreDump } from "../src/services/backupService.js";
+import { confirmDatabaseTarget } from "../src/dbTarget.js";
 
 const args = process.argv.slice(2);
 const file = args.find((arg) => !arg.startsWith("--"));
@@ -47,6 +48,7 @@ async function main() {
     console.error("MONGODB_URI is required.");
     process.exit(1);
   }
+  confirmDatabaseTarget(uri);
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
   const { host, name } = mongoose.connection;
   console.log("Restoring into database \"%s\" on %s%s", name, host, replace ? " (replacing what is there)" : "");

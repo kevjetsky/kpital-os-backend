@@ -31,7 +31,7 @@ export const adjustQuantity = asyncHandler(async (req, res) => {
     if (type === "out") filter.quantity = { $gte: qty };
     if (type === "in") update.$set = { lastRestockedAt: new Date() };
 
-    const previous = await InventoryItem.findOneAndUpdate(filter, update, { new: false, session });
+    const previous = await InventoryItem.findOneAndUpdate(filter, update, { returnDocument: "before", session });
     if (!previous) {
       const exists = await InventoryItem.exists({ _id: id, accountId: req.accountId }).session(session);
       throw Object.assign(

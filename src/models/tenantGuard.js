@@ -68,11 +68,11 @@ export function tenantGuard(schema, { modelName = "model" } = {}) {
   // Guards the write path too: save() bypasses query middleware entirely, so a
   // document created without accountId would otherwise land unscoped and be
   // invisible to every scoped read.
-  schema.pre("validate", function guardDocument(next) {
+  // (Mongoose 9 middleware throws rather than calling next.)
+  schema.pre("validate", function guardDocument() {
     if (!this.accountId) {
-      return next(new Error(`${modelName} requires an accountId.`));
+      throw new Error(`${modelName} requires an accountId.`);
     }
-    return next();
   });
 }
 

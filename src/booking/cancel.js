@@ -12,7 +12,7 @@ export async function cancelBooking(accountId, bookingId, { by, now = new Date()
   const booking = await Booking.findOneAndUpdate(
     { accountId, bookingId, status: "booked" },
     { $set: { status: "cancelled", cancelledAt: now, cancelledBy: by } },
-    { new: true }
+    { returnDocument: "after" }
   ).lean();
   if (!booking) {
     const existing = await Booking.findOne({ accountId, bookingId }).lean();

@@ -9,6 +9,7 @@
 // Take a backup first:     node --env-file=.env scripts/backup-db.mjs
 
 import mongoose from "mongoose";
+import { confirmDatabaseTarget } from "../src/dbTarget.js";
 
 const INVOICED_TYPES = ["Sales", "Repair", "Refund"];
 const FIRST = 1001;
@@ -25,6 +26,7 @@ async function main() {
     console.error("MONGODB_URI is required.");
     process.exit(1);
   }
+  confirmDatabaseTarget(uri);
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
   const db = mongoose.connection.db;
   const entries = db.collection("entries");

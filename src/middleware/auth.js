@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import { getBearerToken } from "../utils.js";
 import { AUTH_COOKIE_NAME } from "../constants.js";
 import { Settings } from "../models/Settings.js";
+import { scopeAllows } from "../auth/scopes.js";
 
 // Sessions can be ended. Every token carries the account's session number
 // (`se`) from when it was issued; a password reset or "sign out everywhere"
@@ -69,6 +70,10 @@ export function requireAuth(req, res, next) {
 
   return verifySession(token).then(({ payload, error }) => {
     if (error) return res.status(401).json({ message: error });
+    // A machine token (see auth/scopes.js) only reaches the calls its scope lists.
+    if (!scopeAllows(payload.scope, req.method, req.originalUrl)) {
+      return res.status(403).json({ message: "This token is not allowed to do that." });
+    }
     req.user = payload;
     req.accountId = payload.accountId;
     return next();

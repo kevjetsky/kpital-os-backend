@@ -110,7 +110,7 @@ async function askForReview(booking, config, now) {
   const claimed = await Booking.findOneAndUpdate(
     { accountId: booking.accountId, bookingId: booking.bookingId, reviewRequestedAt: null },
     { $set: { reviewRequestedAt: now } },
-    { new: true }
+    { returnDocument: "after" }
   ).lean();
   if (!claimed) return "already_sent";
   const result = await sendReviewRequest(claimed, config);
@@ -134,7 +134,7 @@ router.post("/:bookingId/logged", async (req, res, next) => {
     const updated = await Booking.findOneAndUpdate(
       { accountId: req.accountId, bookingId: booking.bookingId },
       { $set: { entryId, loggedAt: now } },
-      { new: true }
+      { returnDocument: "after" }
     ).lean();
     const review = req.body?.askForReview === true ? await askForReview(updated, loadBookingConfig(), now) : "not_asked";
     console.log(JSON.stringify({ event: "booking_logged", bookingId: booking.bookingId, review }));

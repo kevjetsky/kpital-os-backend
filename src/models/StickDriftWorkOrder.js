@@ -130,7 +130,7 @@ export async function nextWorkOrderNumber(accountId) {
   const counter = await StickDriftCounter.findOneAndUpdate(
     { accountId },
     { $inc: { seq: 1 } },
-    { new: true, upsert: true, setDefaultsOnInsert: true }
+    { returnDocument: "after", upsert: true, setDefaultsOnInsert: true }
   );
   return formatWorkOrderNumber(counter.seq);
 }

@@ -6,6 +6,13 @@ import { HttpError, log } from "./errors.js";
 
 export async function verifyTurnstile(token, ip, config) {
   if (!config.turnstileSecret) {
+    // In production a missing secret is a mistake, not a choice: refuse rather
+    // than let every bot through. A test copy that really runs without
+    // Turnstile says so with BOOKING_TURNSTILE_OPTIONAL=true.
+    if (process.env.NODE_ENV === "production" && String(process.env.BOOKING_TURNSTILE_OPTIONAL || "").toLowerCase() !== "true") {
+      log("booking_turnstile_refused", { reason: "BOOKING_TURNSTILE_SECRET not set" });
+      return false;
+    }
     log("booking_turnstile_skipped", { reason: "BOOKING_TURNSTILE_SECRET not set" });
     return true;
   }

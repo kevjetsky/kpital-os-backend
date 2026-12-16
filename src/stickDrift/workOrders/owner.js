@@ -77,7 +77,7 @@ export async function changeStatus(accountId, workOrderNumber, { status, note = 
   const updated = await StickDriftWorkOrder.findOneAndUpdate(
     { accountId, workOrderNumber: workOrder.workOrderNumber, status: entry.from },
     { $set: set, $push: { statusHistory: entry } },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   );
   if (!updated) {
     throw new StickDriftError("This work order was just changed. Reload and try again.", "conflict", 409);
@@ -89,7 +89,7 @@ export async function addNote(accountId, workOrderNumber, text, { now = new Date
   const updated = await StickDriftWorkOrder.findOneAndUpdate(
     { accountId, workOrderNumber: normalizeNumber(workOrderNumber) },
     { $push: { notes: { text, at: now } } },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   );
   if (!updated) throw notFound();
   return updated;
@@ -107,7 +107,7 @@ export async function setReturnTracking(accountId, workOrderNumber, returnTracki
   const updated = await StickDriftWorkOrder.findOneAndUpdate(
     { accountId, workOrderNumber: normalizeNumber(workOrderNumber) },
     { $set: { returnTracking } },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   );
   if (!updated) throw notFound();
   return updated;

@@ -17,6 +17,7 @@ import { readFileSync } from "node:fs";
 import mongoose from "mongoose";
 import { BookingTurnedAway } from "../src/booking/models.js";
 import { SERVICE_ZIPS } from "../src/booking/zips.js";
+import { confirmDatabaseTarget } from "../src/dbTarget.js";
 
 const args = process.argv.slice(2);
 const file = args.find((arg) => !arg.startsWith("--"));
@@ -68,6 +69,8 @@ async function zipCenter(zip) {
     county: part("administrative_area_level_2")
   };
 }
+
+confirmDatabaseTarget(process.env.MONGODB_URI);
 
 await mongoose.connect(process.env.MONGODB_URI);
 try {

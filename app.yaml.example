@@ -3,11 +3,22 @@ env: standard
 
 instance_class: F1
 
+# One business does not need more than two instances, and fewer instances keep
+# the in-memory rate limits and caches meaningful. Idle instances are capped so
+# a burst does not leave several warm (billed) instances behind.
 automatic_scaling:
-  max_instances: 5
+  max_instances: 2
+  min_instances: 0
+  max_idle_instances: 1
+  target_cpu_utilization: 0.75
 
 env_variables:
   NODE_ENV: "production"
+  # Optional daily caps on paid Google address lookups, counted across all
+  # instances (defaults 3000 / 600 / 600). Past a cap the free lookups answer.
+  # GOOGLE_GEO_CAP_AUTOCOMPLETE: "3000"
+  # GOOGLE_GEO_CAP_DETAILS: "600"
+  # GOOGLE_GEO_CAP_GEOCODE: "600"
   CLIENT_ORIGIN: "https://your-domain.com"
   COOKIE_SECURE: "true"
   COOKIE_SAME_SITE: "none"

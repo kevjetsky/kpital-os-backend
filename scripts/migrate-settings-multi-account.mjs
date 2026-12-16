@@ -12,6 +12,7 @@
 // Idempotent. Run scripts/backup-db.mjs first.
 
 import mongoose from "mongoose";
+import { confirmDatabaseTarget } from "../src/dbTarget.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
 
@@ -21,6 +22,8 @@ async function main() {
     console.error("MONGODB_URI is required.");
     process.exit(1);
   }
+
+  confirmDatabaseTarget(uri);
 
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
   const settings = mongoose.connection.db.collection("settings");

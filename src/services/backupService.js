@@ -5,7 +5,7 @@
 // own service account, so it needs no SDK and no stored credential. The bucket
 // must be private: the dump holds every account's records and password hashes.
 
-import { gunzipSync, gzipSync } from "node:zlib";
+import { createGzip, gunzipSync } from "node:zlib";
 import mongoose from "mongoose";
 import { STORAGE_API, accessToken, storageRequest } from "./cloudStorage.js";
 
@@ -26,21 +26,40 @@ function keepCount(env) {
 
 // Extended JSON rather than plain JSON, so ids and dates come back as ids and
 // dates when a dump is restored instead of as strings.
+//
+// Streamed: each collection is read with a cursor and written straight into
+// the gzip stream, one record at a time, so memory holds the compressed file
+// and one record rather than every record plus their whole JSON text (App
+// Engine F1 instances are small). "counts" comes last because it is only
+// known at the end; readDump does not mind the order.
 export async function dumpDatabase(db = mongoose.connection.db) {
   const { EJSON } = mongoose.mongo.BSON;
-  const collections = {};
+  const gzip = createGzip();
+  const chunks = [];
+  gzip.on("data", (chunk) => chunks.push(chunk));
+  const finished = new Promise((resolve, reject) => {
+    gzip.on("end", resolve);
+    gzip.on("error", reject);
+  });
+  const write = (text) => new Promise((resolve) => (gzip.write(text) ? resolve() : gzip.once("drain", resolve)));
+
   const counts = {};
   const names = (await db.listCollections().toArray()).map(({ name }) => name).sort();
-  for (const name of names) {
-    const docs = await db.collection(name).find({}).toArray();
-    collections[name] = docs;
-    counts[name] = docs.length;
+  await write(`{"exportedAt":${JSON.stringify(new Date().toISOString())},"format":"ejson","collections":{`);
+  for (const [index, name] of names.entries()) {
+    await write(`${index ? "," : ""}${JSON.stringify(name)}:[`);
+    let count = 0;
+    for await (const doc of db.collection(name).find({})) {
+      await write(`${count ? "," : ""}${EJSON.stringify(doc, { relaxed: true })}`);
+      count += 1;
+    }
+    await write("]");
+    counts[name] = count;
   }
-  const body = EJSON.stringify(
-    { exportedAt: new Date().toISOString(), format: "ejson", counts, collections },
-    { relaxed: true }
-  );
-  return { counts, gzipped: gzipSync(body) };
+  await write(`},"counts":${JSON.stringify(counts)}}`);
+  gzip.end();
+  await finished;
+  return { counts, gzipped: Buffer.concat(chunks) };
 }
 
 async function listBackups(fetchImpl, token, bucket) {

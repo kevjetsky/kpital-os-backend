@@ -17,6 +17,14 @@ const settingsSchema = new mongoose.Schema(
     verificationCodeExpiresAt: { type: Date, default: null },
     verificationAttempts: { type: Number, default: 0 },
     verificationPurpose: { type: String, enum: ["", "email", "reset"], default: "" },
+    // Limits across codes, so asking for a fresh code does not buy fresh
+    // guesses: wrong codes and codes sent, each counted per rolling hour.
+    codeGuard: {
+      failures: { type: Number, default: 0 },
+      failuresSince: { type: Date, default: null },
+      issued: { type: Number, default: 0 },
+      issuedSince: { type: Date, default: null }
+    },
     // Bumped by a password reset or "sign out everywhere": tokens issued under
     // an older number stop working (see middleware/auth.js).
     sessionEpoch: { type: Number, default: 0 },

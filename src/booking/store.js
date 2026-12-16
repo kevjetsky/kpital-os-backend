@@ -69,7 +69,7 @@ export async function claimHold(accountId, holdId, now) {
   const claimed = await BookingLock.findOneAndUpdate(
     { accountId, _id: holdId, kind: "hold", expiresAt: { $gt: now } },
     { $set: { kind: "claimed", expiresAt: new Date(now.getTime() + CLAIM_MS) } },
-    { new: true }
+    { returnDocument: "after" }
   ).lean();
   if (claimed) return { ok: true, lock: claimed };
   const existing = await BookingLock.findOne({ accountId, _id: holdId, expiresAt: { $gt: now } }).lean();
@@ -138,7 +138,7 @@ export async function countRequest({ bucket, subject, limit, windowSec, peek = f
     : await BookingCounter.findOneAndUpdate(
         { _id },
         { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date(windowStart + windowMs + 60000) } },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: "after" }
       ).lean();
   const count = doc?.count || 0;
   if (peek ? count < limit : count <= limit) return { ok: true };
@@ -183,7 +183,7 @@ export async function spendRoutes(day, elements, cap) {
   const doc = await BookingCounter.findOneAndUpdate(
     { _id: `routes:${day}` },
     { $inc: { count: elements }, $setOnInsert: { expiresAt: new Date(Date.now() + 3 * 86400000) } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   ).lean();
   return doc.count <= cap;
 }

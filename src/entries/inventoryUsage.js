@@ -90,7 +90,7 @@ export async function reconcileInventoryUsage(accountId, previousUsage, nextUsag
     const item = await InventoryItem.findOneAndUpdate(
       filter,
       { $inc: { quantity: quantityChange } },
-      { new: false, session }
+      { returnDocument: "before", session }
     );
     // Stock coming back from a job has nowhere to go once its part has been
     // deleted from inventory; the job can still be edited or deleted.

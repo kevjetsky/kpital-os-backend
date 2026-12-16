@@ -40,6 +40,8 @@ export const resendCode = asyncHandler(async (req, res) => {
     return res.status(400).json({ message: "Email is already verified. Please log in." });
   }
 
-  await issueVerificationCode(settings);
+  if (!(await issueVerificationCode(settings))) {
+    return res.status(429).json({ message: "Too many codes requested. Use the last code we sent, or try again in an hour." });
+  }
   return res.json({ ok: true, requiresVerification: true });
 });

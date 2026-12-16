@@ -1,4 +1,4 @@
-import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+import { rateLimit, ipKeyGenerator } from "express-rate-limit";
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 const tooMany = { message: "Too many requests, please try again later." };
@@ -20,13 +20,14 @@ const perClient = rateLimit({
 
 // And a ceiling for everyone together, so spreading guesses over many
 // addresses does not buy unlimited tries. Successful requests do not count,
-// so the owner signing in normally never uses it up.
+// so the owner signing in normally never uses it up. Each route has its own
+// ceiling, so a flood of bad codes cannot also shut the sign-in page.
 const everyone = rateLimit({
   windowMs: FIFTEEN_MINUTES,
   limit: 300,
   standardHeaders: false,
   legacyHeaders: false,
-  keyGenerator: () => "all",
+  keyGenerator: (req) => `all:${req.baseUrl}${req.path}`,
   skipSuccessfulRequests: true,
   message: tooMany,
   validate,

@@ -36,7 +36,7 @@ export async function makeInboundLabel(workOrder, { now, throwOnAddress }) {
     const updated = await StickDriftWorkOrder.findOneAndUpdate(
       { _id: workOrder._id, accountId: workOrder.accountId, shipping: "self", "postage.status": "ready" },
       { $set: { shipping: "prepaid" } },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!updated) throw labelChanged();
     return updated;
@@ -49,7 +49,7 @@ export async function makeInboundLabel(workOrder, { now, throwOnAddress }) {
   const updated = await StickDriftWorkOrder.findOneAndUpdate(
     { _id: workOrder._id, accountId: workOrder.accountId, "postage.status": postageStatusIs(before) },
     { $set: { postage, shipping: "prepaid" } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!updated) throw labelChanged();
   return updated;
