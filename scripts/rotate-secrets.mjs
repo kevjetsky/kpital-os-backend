@@ -11,6 +11,10 @@
 //   - a Cloudflare API token       -> CLOUDFLARE_API_TOKEN on the consoles and Stick Drift repos,
 //                                     so a push to main publishes those sites
 //   - a Turnstile site + secret key for we-fix-stick-drift.com -> bot check on the order form
+//   - a new MCP access secret      -> MCP_ACCESS_TOKEN, the secret you type to approve an app
+//                                     that connects to the MCP. Giving one also turns the old
+//                                     static token off (OAuth only) and points the Claude
+//                                     desktop app's Kpital connection at OAuth.
 // Then: uploads the new backend config to Secret Manager, redeploys the backend through CI,
 // re-mints the label printer token (Keychain) and the MCP worker's KPITAL_TOKEN, and checks
 // each one against the live API. If the deploy fails, the previous config is put back.
@@ -38,6 +42,10 @@ const SECRET = "backend-app-yaml";
 const BACKEND_REPO = "kevjetsky/kpital-os-backend";
 const SITE_REPOS = ["kevjetsky/we-fix-consoles-frontend-simple", "kevjetsky/we-fix-stick-drift"];
 const API = "https://api.kpitaltech.com/api";
+const MCP = "https://mcp.kpitaltech.com";
+const MCP_DIR = path.join(KPITAL, "mcp-server");
+const DESKTOP_CONFIG = path.join(homedir(), "Library/Application Support/Claude/claude_desktop_config.json");
+const LEGACY_ON = 'LEGACY_STATIC_TOKEN = "true"';
 const TRASHED = path.join(homedir(), ".Trash", "kpital-backend-secrets-2026-12-16");
 
 const step = (text) => console.log(`\n== ${text}`);
@@ -84,6 +92,34 @@ async function checkTurnstileSecret(secret) {
   return codes.includes("invalid-input-secret") ? "Cloudflare says that secret key is wrong" : "";
 }
 
+// wrangler.toml with the static MCP token turned off, or null if it is already off.
+export function tomlWithLegacyOff(text) {
+  return text.split(LEGACY_ON).length === 2 ? text.replace(LEGACY_ON, 'LEGACY_STATIC_TOKEN = "false"') : null;
+}
+
+// The Claude desktop config with its "kpital-os" server signing in through OAuth (mcp-remote
+// registers itself and opens the approval page), or null if there is no such server.
+export function desktopConfigWithOAuth(text) {
+  const config = JSON.parse(text);
+  const entry = config.mcpServers?.["kpital-os"];
+  if (!entry) return null;
+  config.mcpServers["kpital-os"] = { ...entry, command: "/bin/zsh", args: ["-lc", `exec /opt/homebrew/bin/npx -y mcp-remote ${MCP}/mcp`] };
+  return `${JSON.stringify(config, null, 2)}\n`;
+}
+
+// After a deploy: /t/<token>/ links answer 410 and /mcp asks for OAuth. Retries while it spreads.
+async function mcpIsOAuthOnly() {
+  for (let i = 0; i < 8; i += 1) {
+    const gone = await fetch(`${MCP}/t/rotation-check/mcp`, { method: "POST" }).then((r) => r.status).catch(() => 0);
+    const challenge = await fetch(`${MCP}/mcp`, { method: "POST" })
+      .then((r) => r.status === 401 && (r.headers.get("www-authenticate") || "").includes("resource_metadata"))
+      .catch(() => false);
+    if (gone === 410 && challenge) return true;
+    spawnSync("sleep", ["5"]);
+  }
+  return false;
+}
+
 // The owner token the MCP worker uses (KPITAL_TOKEN): same claims as a login, longer life.
 async function ownerAccount(env) {
   const client = new MongoClient(env.MONGODB_URI, { serverSelectionTimeoutMS: 15000 });
@@ -119,6 +155,9 @@ async function main() {
   changes.VAPID_PUBLIC_KEY = vapid.publicKey;
   changes.VAPID_PRIVATE_KEY = vapid.privateKey;
 
+  const mcpToml = tomlWithLegacyOff(readFileSync(path.join(MCP_DIR, "wrangler.toml"), "utf8"));
+  const desktopConfig = existsSync(DESKTOP_CONFIG) ? desktopConfigWithOAuth(readFileSync(DESKTOP_CONFIG, "utf8")) : null;
+
   step("Optional keys (press Enter to skip any of them)");
   const shippo = await ask("New Shippo live API key (Shippo > Settings > API), hidden: ", { hidden: true });
   if (shippo) {
@@ -140,6 +179,15 @@ async function main() {
     if (problem) fail(`Turnstile: ${problem}`);
     changes.STICK_DRIFT_TURNSTILE_SECRET = turnstileSecret;
     ok("Turnstile secret accepted");
+  }
+  let mcpSecret = "";
+  if (mcpToml) {
+    mcpSecret = await ask("New MCP access secret: you type it to approve each app that connects to Kpital (at least 12 characters), hidden: ", { hidden: true });
+    if (mcpSecret) {
+      if (mcpSecret.length < 12) fail("the MCP access secret needs at least 12 characters");
+      if ((await ask("Type the MCP access secret again, hidden: ", { hidden: true })) !== mcpSecret) fail("the two MCP access secrets did not match");
+      ok(`MCP will switch to OAuth only${desktopConfig ? ", and the Claude desktop app with it" : ""}`);
+    }
   }
 
   step("Building the new config");
@@ -166,6 +214,7 @@ async function main() {
   const mcpToken = jwt.sign({ role: "owner", accountId, se: epoch }, changes.JWT_SECRET, { expiresIn: "365d" });
   for (const token of [printerToken, mcpToken]) jwt.verify(token, changes.JWT_SECRET);
   ok(`new printer and MCP tokens minted and verified with the new key (MCP token is for ${how})`);
+  ok(mcpToml ? `MCP switch-over ready (static token is on; Claude desktop config ${desktopConfig ? "found" : "not found, skipped"})` : "MCP is already OAuth only");
 
   if (DRY) {
     console.log("\nDry run finished: all checks passed and nothing was changed.");
@@ -212,6 +261,28 @@ async function main() {
   must("npx", ["wrangler", "secret", "put", "KPITAL_TOKEN"], { input: mcpToken, cwd: path.join(KPITAL, "mcp-server") }, "saving KPITAL_TOKEN");
   ok("MCP worker has a new token the API accepts");
 
+  if (mcpSecret) {
+    step("Switching the MCP to OAuth only");
+    const tomlPath = path.join(MCP_DIR, "wrangler.toml");
+    const tomlOld = readFileSync(tomlPath, "utf8");
+    writeFileSync(tomlPath, mcpToml);
+    if (!run("npx", ["wrangler", "deploy"], { cwd: MCP_DIR }).ok) {
+      writeFileSync(tomlPath, tomlOld);
+      fail("deploying the MCP worker failed, so it still runs as before (static token on, old access secret).");
+    }
+    must("npx", ["wrangler", "secret", "put", "MCP_ACCESS_TOKEN"], { input: mcpSecret, cwd: MCP_DIR },
+      "saving the access secret (the MCP is already OAuth only; set it with: npx wrangler secret put MCP_ACCESS_TOKEN)");
+    if (!(await mcpIsOAuthOnly())) fail("the MCP does not answer as OAuth only yet; check https://mcp.kpitaltech.com/mcp");
+    ok("static token off; apps now connect with OAuth and your new secret");
+    must("git", ["commit", "-q", "-m", "Turn off the static MCP token (OAuth only)", "--", "wrangler.toml"], { cwd: MCP_DIR }, "committing wrangler.toml");
+    must("git", ["push", "-q", "origin", "main"], { cwd: MCP_DIR }, "pushing wrangler.toml");
+    if (desktopConfig) {
+      writeFileSync(`${DESKTOP_CONFIG}.before-oauth`, readFileSync(DESKTOP_CONFIG, "utf8"));
+      writeFileSync(DESKTOP_CONFIG, desktopConfig);
+      ok("Claude desktop app's Kpital connection now signs in with OAuth (old config kept as claude_desktop_config.json.before-oauth)");
+    }
+  }
+
   if (cfToken) {
     step("CI publishing for the consoles and Stick Drift sites");
     for (const repo of SITE_REPOS) must("gh", ["secret", "set", "CLOUDFLARE_API_TOKEN", "-R", repo], { input: cfToken }, `setting the token on ${repo}`);
@@ -229,6 +300,14 @@ async function main() {
   }
 
   console.log(`\nDone. Log in to Kpital OS again on your devices; each one re-subscribes to notifications the next time the app opens.${shippo ? "\nIn Shippo, delete the old API key." : ""}`);
+  if (mcpSecret) {
+    console.log(`
+Reconnect the apps that use the Kpital MCP (the old connections stopped working):
+  - Claude desktop: quit and reopen it. A browser page asks to connect Kpital: type your new MCP access secret.
+    (If Kpital still shows an error after approving, reopen Claude once more.)
+  - claude.ai (also covers the phone app): Settings > Connectors > remove the old Kpital connector, then
+    Add custom connector with ${MCP}/mcp and approve it with the same secret.`);
+  }
 }
 
-main().catch((err) => fail(err?.message || String(err)));
+if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch((err) => fail(err?.message || String(err)));
