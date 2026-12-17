@@ -1,7 +1,7 @@
 # Online booking
 
-The We-Fix-Consoles website's "Book online" page (`/book` in
-we-fix-consoles-frontend-simple) books visits through this backend. It moved
+The We-Fix-Consoles website's "Book online" page (`/book` in the
+we-fix-consoles-web repo) books visits through this backend. It moved
 here from a separate Cloudflare Worker (kpital-os-mcp, branch
 `feature/booking-beta`), which is now switched off.
 
