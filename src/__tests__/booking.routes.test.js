@@ -344,6 +344,18 @@ describe("the booking flow", () => {
     expect(google.emails[0].text).toContain("Added on the booking page: Liquid metal $30, 2 × Controller stick drift $40 each ($80)");
   });
 
+  it("books the top HDMI package on a PS5 only, under its full name", async () => {
+    const { hold } = await holdFirstSlot(ELM);
+    const xbox = await book(hold.holdId, "package-key-1", { service: "hdmi_deep_clean_liquid_metal", console: "xbox_series_x" });
+    expect(xbox.status).toBe(400);
+    const res = await book(hold.holdId, "package-key-2", { service: "hdmi_deep_clean_liquid_metal", console: "ps5_slim", addOns: [{ id: "liquid_metal" }, { id: "controller_drift" }] });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.addOns).toEqual([{ id: "controller_drift", qty: 1, price: 40 }]);
+    const [saved] = await Booking.find({ accountId }).lean();
+    expect(saved.serviceLabel).toBe("HDMI port repair + full deep clean + liquid metal");
+    expect(google.inserted[0].summary).toBe("HDMI port repair + full deep clean + liquid metal + 1 controller - Carlos Test");
+  });
+
   it("tells the owner: a push attempt and an email to the owner's address; no customer email without BOOKING_EMAIL_FROM", async () => {
     const { hold } = await holdFirstSlot();
     const res = await book(hold.holdId, "notify-key-1", { email: "carlos@example.com" });

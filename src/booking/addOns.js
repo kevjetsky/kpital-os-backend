@@ -10,7 +10,7 @@
 //    ($40 each, usually $45), with any console repair.
 import { DEVICES } from "./catalog.js";
 
-const CONSOLE_REPAIRS = ["hdmi", "hdmi_liquid_metal", "deep_clean", "deep_clean_liquid_metal", "fan_connector", "other"];
+const CONSOLE_REPAIRS = ["hdmi", "hdmi_liquid_metal", "hdmi_deep_clean_liquid_metal", "deep_clean", "deep_clean_liquid_metal", "fan_connector", "other"];
 
 export const ADD_ONS = {
   liquid_metal: {

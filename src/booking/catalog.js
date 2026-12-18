@@ -21,6 +21,12 @@ export const DEVICES = {
 export const SERVICES = {
   hdmi: { label: "HDMI port repair", labelEs: "Reparación de puerto HDMI", devices: "console" },
   hdmi_liquid_metal: { label: "HDMI port repair + liquid metal", labelEs: "Reparación de puerto HDMI + metal líquido", devices: "ps5" },
+  // The top package on the website's HDMI choices (PS5 only).
+  hdmi_deep_clean_liquid_metal: {
+    label: "HDMI port repair + full deep clean + liquid metal",
+    labelEs: "Reparación de puerto HDMI + limpieza profunda completa + metal líquido",
+    devices: "ps5"
+  },
   deep_clean: { label: "Full deep clean", labelEs: "Limpieza profunda completa", devices: "console" },
   deep_clean_liquid_metal: { label: "Full deep clean + liquid metal", labelEs: "Limpieza profunda completa + metal líquido", devices: "ps5" },
   stick_drift: { label: "Stick drift repair", labelEs: "Reparación de joystick que se mueve solo (stick drift)", devices: "controller" },

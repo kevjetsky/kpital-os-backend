@@ -10,6 +10,7 @@ describe("which extras are offered", () => {
     expect(addOnsFor("hdmi", "ps5_slim")).toEqual(["liquid_metal", "controller_drift"]);
     expect(addOnsFor("hdmi", "xbox_series_x")).toEqual(["controller_drift"]);
     expect(addOnsFor("hdmi_liquid_metal", "ps5")).toEqual(["controller_drift"]);
+    expect(addOnsFor("hdmi_deep_clean_liquid_metal", "ps5_pro")).toEqual(["controller_drift"]);
     expect(addOnsFor("deep_clean", "ps4")).toEqual(["controller_drift"]);
     expect(addOnsFor("other", "other")).toEqual(["controller_drift"]);
     expect(addOnsFor("stick_drift", "dualsense")).toEqual([]);
