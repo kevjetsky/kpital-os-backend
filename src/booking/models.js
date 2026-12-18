@@ -53,6 +53,20 @@ const bookingSchema = new mongoose.Schema(
     serviceLabel: { type: String, required: true },
     device: { type: String, default: "" },
     issue: { type: String, default: "" },
+    // Extras added on the booking page, at the price shown then (booking/addOns.js).
+    addOns: {
+      type: [
+        {
+          _id: false,
+          id: { type: String, required: true },
+          label: { type: String, required: true },
+          qty: { type: Number, default: 1 },
+          price: { type: Number, required: true },
+          regularPrice: { type: Number, default: null }
+        }
+      ],
+      default: []
+    },
     name: { type: String, required: true },
     phone: { type: String, required: true },
     email: { type: String, default: "" },

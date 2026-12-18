@@ -25,6 +25,7 @@ export const publicBooking = (booking, now, config) => ({
   service: booking.service,
   serviceLabel: booking.serviceLabel,
   device: booking.device,
+  addOns: (booking.addOns || []).map(({ id, qty, price }) => ({ id, qty, price })),
   language: booking.language,
   canCancel: booking.status === "booked" && new Date(booking.start) > now,
   canChange: canChange(booking, config, now),

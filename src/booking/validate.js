@@ -1,6 +1,7 @@
 // Checks and cleans the customer's booking form, or throws the first problem.
+import { readAddOns } from "./addOns.js";
 import { DEVICES, SERVICES } from "./catalog.js";
-import { HttpError } from "./http/errors.js";
+import { HttpError, log } from "./http/errors.js";
 import { stripHtml, stripHtmlKeepLines, toE164 } from "./text.js";
 
 export function readUtm(raw) {
@@ -32,6 +33,8 @@ export function validateBooking(body) {
   }
   const notes = stripHtmlKeepLines(body.notes).slice(0, 500);
   const utm = readUtm(body.utm);
+  const { addOns, dropped } = readAddOns(body.addOns, body.service, body.console);
+  if (dropped.length) log("booking_add_ons_dropped", { service: body.service, console: body.console, dropped });
   return {
     name,
     phone,
@@ -40,6 +43,7 @@ export function validateBooking(body) {
     serviceLabel: service.label,
     issue,
     device: devices[body.console],
+    addOns,
     notes,
     smsConsent: body.smsConsent === true,
     language: body.language === "es" ? "es" : "en",

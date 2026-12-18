@@ -13,6 +13,7 @@
 //
 // The messages themselves are built in ./notify; this file decides who gets what.
 import { sendToAccount } from "../services/notificationService.js";
+import { addOnsShort } from "./addOns.js";
 import { customerEmail } from "./notify/customerEmail.js";
 import { customerSms } from "./notify/customerSms.js";
 import { maskPhone, whenLabel } from "./notify/format.js";
@@ -80,7 +81,7 @@ export async function notifyBooking(booking, config, { cancelUrl = "", changeUrl
     config,
     {
       title: `New booking: ${whenLabel(booking.start)}`,
-      body: `${booking.serviceLabel} · ${booking.device} · ${booking.address}`,
+      body: `${booking.serviceLabel}${booking.addOns?.length ? ` + ${addOnsShort(booking.addOns)}` : ""} · ${booking.device} · ${booking.address}`,
       url: "/?section=appointments",
       tag: `booking-${booking.bookingId}`
     },

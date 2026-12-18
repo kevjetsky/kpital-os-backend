@@ -2,6 +2,7 @@
 // read on a phone, with the actions as big buttons. Table layout and inline
 // styles, so it holds up in Gmail, Outlook and phone mail apps.
 import { TIME_ZONE } from "../../slotFinder/time.js";
+import { addOnLine, addOnsTotal } from "../addOns.js";
 import { BRAND } from "./brand.js";
 import { escapeHtml as e, mapsLink, prettyPhone, windowLabel } from "./format.js";
 import { textLinkUrl } from "../http/links.js";
@@ -59,8 +60,17 @@ function customerBlock(booking) {
   return `<tr><td style="background:${BRAND.card};border:1px solid ${BRAND.line};border-radius:16px;padding:14px 16px">${lines.join("")}</td></tr>`;
 }
 
+// The extras the customer added on the booking page, at the price they saw.
+function addOnsBlock(booking) {
+  const items = booking.addOns || [];
+  if (items.length === 0) return "";
+  const lines = items.map((item) => `<div style="margin-top:2px">&#10133; ${e(addOnLine(item))}</div>`).join("");
+  const total = addOnsTotal(items);
+  return `<tr><td style="padding:14px 0 0"><div style="padding:10px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:15px;line-height:1.4;color:#14532d"><div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#15803d">Added on the booking page</div>${lines}<div style="margin-top:4px;font-size:13px;color:#15803d">Extras total: $${Number.isInteger(total) ? total : total.toFixed(2)} + tax</div></div></td></tr>`;
+}
+
 function problemBlock(booking) {
-  const parts = [];
+  const parts = [addOnsBlock(booking)];
   if (booking.issue) {
     parts.push(
       `<tr><td style="padding:14px 0 0"><div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:${BRAND.muted}">What's wrong</div><div style="margin-top:4px;padding:10px 12px;border-left:3px solid ${BRAND.primary};background:#f1f5ff;border-radius:0 10px 10px 0;font-size:15px;line-height:1.4;color:${BRAND.text}">${e(booking.issue)}</div></td></tr>`

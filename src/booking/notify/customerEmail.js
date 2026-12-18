@@ -1,5 +1,6 @@
 // The confirmation email the customer gets, in the website's style.
 import { TIME_ZONE } from "../../slotFinder/time.js";
+import { addOnsText } from "../addOns.js";
 import { deviceName, serviceName } from "../catalog.js";
 import { BRAND, EMAIL_WORDS } from "./brand.js";
 import { textLinkUrl } from "../http/links.js";
@@ -88,6 +89,7 @@ function customerEmailHtml(booking, config, { cancelUrl, changeUrl, moved, words
 ${row(words.when, when)}
 ${row(words.where, booking.address)}
 ${row(words.what, `${serviceName(booking)} · ${deviceName(booking)}`)}
+${booking.addOns?.length ? row(words.added, `${addOnsText(booking.addOns, booking.language)} + ${booking.language === "es" ? "impuestos" : "tax"}`) : ""}
 ${row(words.booking, booking.bookingId, "font-family:Menlo,Consolas,monospace")}
 </table>
 </td></tr>
@@ -124,9 +126,10 @@ export function customerEmail(booking, config, { cancelUrl = "", changeUrl = "",
   const day = when.split(",")[0];
   const subject = moved ? (es ? `Cita cambiada: ${when}` : `Visit moved: ${when}`) : es ? `Cita confirmada: ${when}` : `Booking confirmed: ${when}`;
   // Plain-text copy for mail apps that don't show HTML.
+  const extras = booking.addOns?.length ? `\n${words.added}: ${addOnsText(booking.addOns, booking.language)} + ${es ? "impuestos" : "tax"}` : "";
   const body = es
-    ? `Su cita con We-Fix-Consoles está confirmada.\n\nLlegada: entre ${win.start} y ${win.end}, ${day}\nServicio: ${serviceName(booking)}\nEquipo: ${deviceName(booking)}\nDirección: ${booking.address}\n\n¿Preguntas o cambios? Escríbanos un mensaje al ${prettyPhone(config.businessPhone)}.\nReserva ${booking.bookingId}`
-    : `Your We-Fix-Consoles visit is booked.\n\nArriving: between ${win.start} and ${win.end}, ${day}\nService: ${booking.serviceLabel}\nDevice: ${booking.device}\nAddress: ${booking.address}\n\nQuestions or changes? Text us at ${prettyPhone(config.businessPhone)}.\nBooking ${booking.bookingId}`;
+    ? `Su cita con We-Fix-Consoles está confirmada.\n\nLlegada: entre ${win.start} y ${win.end}, ${day}\nServicio: ${serviceName(booking)}${extras}\nEquipo: ${deviceName(booking)}\nDirección: ${booking.address}\n\n¿Preguntas o cambios? Escríbanos un mensaje al ${prettyPhone(config.businessPhone)}.\nReserva ${booking.bookingId}`
+    : `Your We-Fix-Consoles visit is booked.\n\nArriving: between ${win.start} and ${win.end}, ${day}\nService: ${booking.serviceLabel}${extras}\nDevice: ${booking.device}\nAddress: ${booking.address}\n\nQuestions or changes? Text us at ${prettyPhone(config.businessPhone)}.\nBooking ${booking.bookingId}`;
   const text = [body, changeUrl ? `${words.changeLine}\n${changeUrl}` : "", cancelUrl ? `${words.cancelLine}\n${cancelUrl}` : ""].filter(Boolean).join("\n\n");
   return { subject, text, html: customerEmailHtml(booking, config, { cancelUrl, changeUrl, moved, words }) };
 }

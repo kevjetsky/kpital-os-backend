@@ -321,6 +321,29 @@ describe("the booking flow", () => {
     expect(after.body.some((s) => s.start === first.body.start)).toBe(false);
   });
 
+  it("saves the extras picked on the page at the list's prices, and answers with what was saved", async () => {
+    const { hold } = await holdFirstSlot(ELM);
+    const res = await book(hold.holdId, "add-ons-key-1", {
+      addOns: [
+        { id: "liquid_metal", price: 0 },
+        { id: "controller_drift", qty: 2 },
+        { id: "made_up" }
+      ]
+    });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.addOns).toEqual([
+      { id: "liquid_metal", qty: 1, price: 30 },
+      { id: "controller_drift", qty: 2, price: 40 }
+    ]);
+    const [saved] = await Booking.find({ accountId }).lean();
+    expect(saved.addOns).toEqual([
+      { id: "liquid_metal", label: "Liquid metal", qty: 1, price: 30, regularPrice: 99.99 },
+      { id: "controller_drift", label: "Controller stick drift", qty: 2, price: 40, regularPrice: 45 }
+    ]);
+    expect(google.inserted[0].summary).toBe("HDMI port repair + liquid metal + 2 controllers - Carlos Test");
+    expect(google.emails[0].text).toContain("Added on the booking page: Liquid metal $30, 2 × Controller stick drift $40 each ($80)");
+  });
+
   it("tells the owner: a push attempt and an email to the owner's address; no customer email without BOOKING_EMAIL_FROM", async () => {
     const { hold } = await holdFirstSlot();
     const res = await book(hold.holdId, "notify-key-1", { email: "carlos@example.com" });

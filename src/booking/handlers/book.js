@@ -2,6 +2,7 @@
 import { deleteEvent, insertEvent } from "../../services/googleCalendar.js";
 import { chicagoTime, toChicagoRfc3339 } from "../../slotFinder/time.js";
 import { context, fittingWindow, freshSlots, waitForNotify } from "../http/context.js";
+import { addOnsShort, addOnsText } from "../addOns.js";
 import { HttpError, log } from "../http/errors.js";
 import { rateLimit, requireTurnstile } from "../http/guards.js";
 import { customerLinks } from "../http/links.js";
@@ -56,8 +57,9 @@ async function claimWindow(ctx, body, claim) {
 
 // The Google Calendar event for a booking (new, or moved to another time).
 export function calendarEventFor({ details, area, start, end, bookingId, config }) {
+  const extras = details.addOns?.length ? ` + ${addOnsShort(details.addOns)}` : "";
   return {
-    summary: `${details.serviceLabel} - ${details.name}`,
+    summary: `${details.serviceLabel}${extras} - ${details.name}`,
     location: area.a,
     start: { dateTime: toChicagoRfc3339(start), timeZone: "America/Chicago" },
     end: { dateTime: toChicagoRfc3339(end), timeZone: "America/Chicago" },
@@ -65,6 +67,7 @@ export function calendarEventFor({ details, area, start, end, bookingId, config 
       `Phone: <a href="tel:${details.phone}">${details.phone}</a>`,
       `Device: ${details.device}`,
       `Service: ${details.serviceLabel}`,
+      ...(details.addOns?.length ? [`Added on the booking page: ${addOnsText(details.addOns)}`] : []),
       ...(details.issue ? [`What's wrong: ${details.issue}`] : []),
       `Notes: ${details.notes || "none"}`,
       `Booking ID: ${bookingId}`,
@@ -137,10 +140,19 @@ export async function book(req, res) {
     claim.holdId = null;
 
     const { details, area, date, hhmm } = window;
-    const result = { bookingId, start: toChicagoRfc3339(start), end: toChicagoRfc3339(end), address: area.a, service: details.serviceLabel, console: details.device };
+    const result = {
+      bookingId,
+      start: toChicagoRfc3339(start),
+      end: toChicagoRfc3339(end),
+      address: area.a,
+      service: details.serviceLabel,
+      console: details.device,
+      // What was saved, so the confirmed screen shows exactly what the customer got.
+      addOns: details.addOns.map(({ id, qty, price }) => ({ id, qty, price }))
+    };
     const links = customerLinks(req, ctx, bookingId, end);
     await endRequest(idempotencyKey, result);
-    log("booking_confirmed", { bookingId, date, time: hhmm, service: details.service, phone: maskPhone(details.phone) });
+    log("booking_confirmed", { bookingId, date, time: hhmm, service: details.service, addOns: details.addOns.map((item) => item.id), phone: maskPhone(details.phone) });
 
     await waitForNotify(notifyBooking(booking.toObject(), ctx.config, links));
     return res.json(result);

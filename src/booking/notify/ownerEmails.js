@@ -1,5 +1,6 @@
 // The emails the owner gets: a new booking, a customer moving one, and a
 // customer cancelling one. The HTML is in ./ownerEmailHtml.js.
+import { addOnsShort, addOnsText } from "../addOns.js";
 import { mapsLink, prettyPhone, whenLabel } from "./format.js";
 import { ownerEmailHtml, sourceLabel } from "./ownerEmailHtml.js";
 import { receivedText } from "./ownerTexts.js";
@@ -14,6 +15,7 @@ const driveLines = (booking) => {
 function plainDetails(booking) {
   return [
     `Service: ${booking.serviceLabel}`,
+    ...(booking.addOns?.length ? [`Added on the booking page: ${addOnsText(booking.addOns)}`] : []),
     ...(booking.issue ? [`What's wrong: ${booking.issue}`] : []),
     `Device: ${booking.device}`,
     `Customer: ${booking.name}`,
@@ -31,7 +33,8 @@ function plainDetails(booking) {
 
 export function ownerEmail(booking, config) {
   const when = whenLabel(booking.start);
-  const subject = `${config.emailSubjectPrefix}New booking: ${when} - ${booking.serviceLabel}`;
+  const extras = booking.addOns?.length ? ` + ${addOnsShort(booking.addOns)}` : "";
+  const subject = `${config.emailSubjectPrefix}New booking: ${when} - ${booking.serviceLabel}${extras}`;
   const text = [`When: ${when}`, ...plainDetails(booking), ...driveLines(booking), "", `Text to send them: ${receivedText(booking, config)}`].join("\n");
   return { subject, text, html: ownerEmailHtml(booking, config, { kind: "new" }) };
 }
