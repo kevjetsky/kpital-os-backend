@@ -1,0 +1,41 @@
+# Dependabot version updates, so dependencies don't drift back after the 2026-12-16 upgrade.
+# Weekly, with minor and patch updates grouped into one PR per ecosystem; majors come one PR each.
+# Security updates are separate: this file's grouping and PR limit don't apply to them.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # The Dockerfile's base image. Its tag (node:22-bookworm-slim) names only the Node major, and every build
+  # already gets the latest 22.x, so in practice this opens a PR when a newer Node major's tag is out.
+  # Move `engines` in package.json and the CI node-version along with it.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      docker-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Workflows pin actions to commit SHAs; Dependabot keeps them pinned and updates the SHA and the version comment.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      actions-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
